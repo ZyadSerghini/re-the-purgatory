@@ -1,42 +1,72 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
+#main{
+  border: 2px solid red;
+  aspect-ratio: 1 / 1;
+  height: 99vh;
+
+  display:grid;
+  grid-template-columns: 50% 50%;
+  grid-template-rows: 50% 50%;
 }
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
+#img_div{
+  border: 4px solid purple;
+  /*grid-area:1/2/span 2/span 1;*/
+  display:flex;
+  justify-content: center;
+  align-items: center;
 }
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+#img_div img{
+  max-width: 80%;
+  max-height: 80%;
+  object-fit: contain;
+  border-radius: 3vh;
+  border: 1vh white solid;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
+#input_div{
+  display:flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border: 4px solid green;
 }
 
-.card {
-  padding: 2em;
+#input_div input{
+  width: 20vw;
+  height: 1vh;
+  margin-bottom: 5vh;
+
+  padding: 1rem 1.5rem;
+  border: 2px solid white;
+  border-radius: 5vw;
+  background-color: transparent;
+  color: white;
+  font-size: 2.8vh;
+  /*outline: none;*/
+  font-family: silly, cursive;
 }
 
-.read-the-docs {
-  color: #888;
+#input_div button{
+  background-color: transparent;
+  color: white;
+  border-top-color: white;
+  border-left-color: white;
+  font-size:1.25rem;
+}
+
+#question_div{
+  border: 4px solid orange;
+  display:flex;
+  justify-content: center;
+  align-items: center;
+}
+
+body{
+  background-color: black;
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }
