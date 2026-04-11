@@ -1,0 +1,12 @@
+{
+    "recommendations": [
+        "davidanson.vscode-markdownlint",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "takumii.markdowntable",
+        "mhutchie.git-grap",
+        "bradlc.vscode-tailwindcss",
+        "pkief.material-icon-theme"
+
+    ]
+}
