@@ -1,0 +1,10 @@
+#scene2 {
+    /* Placeholder background */
+    background: radial-gradient(circle, #4a0d0d 0%, #120202 100%);
+    animation: fade-in 1.5s ease;
+}
+
+#scene2 p {
+    font-family: simbio;
+    font-size: 4rem;
+}
