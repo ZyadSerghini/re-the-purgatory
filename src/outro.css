@@ -1,0 +1,11 @@
+#outro {
+    font-family: modak;
+    background-color: black;
+    flex-direction: column;
+}
+
+.outro-line {
+    font-size: 2rem;
+    opacity: 0;
+    animation: fade-in 1.5s ease forwards;
+}

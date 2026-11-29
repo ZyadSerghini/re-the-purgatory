@@ -14,6 +14,11 @@
 }
 
 @font-face {
+    font-family: modak;
+    src: url(/fonts/Modak-Regular.ttf);
+}
+
+@font-face {
     font-family: silly;
     src: url(/fonts/HelloFannyRegularPersonalUseOnly-8M0VM.otf);
 }

@@ -14,4 +14,4 @@ export const fetchState = (): Promise<GameState> => fetch('/api/state').then((re
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
 /** Dev server only. */
-export const setDebugState = (body: { score: number } | { won: true }) => post('/api/debug', body)
+export const setDebugState = (body: { scene: number; score: number }) => post('/api/debug', body)

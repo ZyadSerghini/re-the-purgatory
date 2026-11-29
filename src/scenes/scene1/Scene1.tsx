@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { GameState, PublicQuestion } from '../../../shared/types.ts'
+import type { GameState, PublicQuestion, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
 import layouts from './layouts.ts'
 import Picture from './Picture.tsx'
@@ -7,14 +7,16 @@ import Input from './Input.tsx'
 import Question from './Question.tsx'
 import './scene1.css'
 
-type Scene1State = Extract<GameState, { scene: 1 }>
-
 type Scene1Props = {
-    state: Scene1State
+    state: QuizState
     onState: (state: GameState) => void
 }
 
 function Scene1({ state, onState }: Scene1Props) {
+    // One shape per point, split between the two bottom corners; earned ones light up.
+    const shapes = Array.from({ length: state.pointsToWin }, (_, i) => i < state.score)
+    const half = Math.ceil(shapes.length / 2)
+
     const onExpire = useEffectEvent(() => fetchState().then(onState))
 
     // The server owns the clock: ask it for the next question when this one expires.
@@ -30,11 +32,14 @@ function Scene1({ state, onState }: Scene1Props) {
                 question={state.question}
                 onSubmit={(answer) => submitAnswer(answer).then(onState)}
             />
-            <p id="score">
-                {state.score} / {state.pointsToWin}
-            </p>
+            <div className="bottom-float bottom-left">{shapes.slice(0, half).map(renderShape)}</div>
+            <div className="bottom-float bottom-right">{shapes.slice(half).map(renderShape)}</div>
         </div>
     )
+}
+
+function renderShape(lit: boolean, i: number) {
+    return <img key={i} src="/img/shape.png" className={lit ? 'lit' : undefined} />
 }
 
 function randomLayout() {
