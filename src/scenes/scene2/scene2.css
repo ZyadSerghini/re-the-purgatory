@@ -86,7 +86,7 @@
 #scene2 .bottom-float img.lit {
     opacity: 1;
     animation: scene2-vibrate 400ms steps(2, end) infinite;
-    /* random start per circle (--phase from phase.ts) */
+    /* random start per circle (--phase from randomStyle.ts) */
     animation-delay: calc(var(--phase, 0) * -400ms);
 }
 

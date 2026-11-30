@@ -2,14 +2,14 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { GameState, PublicQuestion, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
 import { pickSlots } from './slots.ts'
-import { useRandomPhase } from './phase.ts'
+import { useRandomStyle } from './randomStyle.ts'
 import Input from './Input.tsx'
 import Question from './Question.tsx'
 import './scene2.css'
 import './events.css'
 
 // The random event currently on: the `event-<name>` class from events.css.
-const ACTIVE_EVENT = 'shake'
+const ACTIVE_EVENT = 'rotate'
 
 // Dev-only: ?events=a,b turns on exactly those events instead (?events= turns them all off).
 const eventsParam = import.meta.env.DEV
@@ -60,8 +60,10 @@ function Scene2({ state, onState }: Scene2Props) {
 }
 
 function Circle({ lit }: { lit: boolean }) {
-    const phase = useRandomPhase()
-    return <img src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} style={phase} />
+    const randomStyle = useRandomStyle()
+    return (
+        <img src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} style={randomStyle} />
+    )
 }
 
 type BoardProps = {

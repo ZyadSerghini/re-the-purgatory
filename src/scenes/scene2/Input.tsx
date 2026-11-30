@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { type Slot, slotStyle } from './slots.ts'
-import { useRandomPhase } from './phase.ts'
+import { useRandomStyle } from './randomStyle.ts'
 
 type InputProps = {
     inputSlot: Slot
@@ -11,8 +11,8 @@ type InputProps = {
 /** The input and its Submit button share one form but sit in separate slots. */
 function Input({ inputSlot, buttonSlot, onSubmit }: InputProps) {
     const [userAnswer, setUserAnswer] = useState('')
-    const inputPhase = useRandomPhase()
-    const buttonPhase = useRandomPhase()
+    const inputRandomStyle = useRandomStyle()
+    const buttonRandomStyle = useRandomStyle()
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
@@ -27,7 +27,7 @@ function Input({ inputSlot, buttonSlot, onSubmit }: InputProps) {
             <input
                 className="slot"
                 id="answer-input"
-                style={{ ...slotStyle(inputSlot), ...inputPhase }}
+                style={{ ...slotStyle(inputSlot), ...inputRandomStyle }}
                 autoFocus
                 autoComplete="off"
                 placeholder="Type your answer..."
@@ -38,7 +38,7 @@ function Input({ inputSlot, buttonSlot, onSubmit }: InputProps) {
                 className="slot"
                 id="submit"
                 type="submit"
-                style={{ ...slotStyle(buttonSlot), ...buttonPhase }}
+                style={{ ...slotStyle(buttonSlot), ...buttonRandomStyle }}
             >
                 Submit
             </button>
