@@ -1,5 +1,5 @@
-import { type Slot, slotStyle } from './slots.ts'
-import { useRandomStyle } from './randomStyle.ts'
+import type { Slot } from './slots.ts'
+import Placed from './Placed.tsx'
 
 type QuestionProps = {
     question: string
@@ -7,15 +7,15 @@ type QuestionProps = {
 }
 
 function Question({ question, slot }: QuestionProps) {
-    const randomStyle = useRandomStyle()
     return (
-        <p
-            className="slot"
-            id="question"
-            style={{ ...slotStyle(slot), ...randomStyle }}
-            // Questions come from server/questions.ts and may contain <em> tags.
-            dangerouslySetInnerHTML={{ __html: question }}
-        />
+        <Placed slot={slot}>
+            <p
+                className="element"
+                id="question"
+                // Questions come from server/questions.ts and may contain <em> tags.
+                dangerouslySetInnerHTML={{ __html: question }}
+            />
+        </Placed>
     )
 }
 

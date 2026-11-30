@@ -9,7 +9,7 @@ import './scene2.css'
 import './events.css'
 
 // The random event currently on: the `event-<name>` class from events.css.
-const ACTIVE_EVENT = 'rotate'
+const ACTIVE_EVENT = 'orbit'
 
 // Dev-only: ?events=a,b turns on exactly those events instead (?events= turns them all off).
 const eventsParam = import.meta.env.DEV

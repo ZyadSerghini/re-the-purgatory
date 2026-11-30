@@ -1,13 +1,13 @@
 /*
  * Random events: each is a class on #scene2, switched on by ACTIVE_EVENT in Scene2.tsx.
- * They apply to the elements (question, input, Submit: the .slot items).
+ * They apply to the elements (question, input, Submit). Each event animates its own
+ * layer from Placed.tsx, so several can run at once.
  * Dev shortcut: ?events=shake (comma-separated for several, empty for none).
  */
 
 /* Shake: v1's vibrate pattern, scaled way down. Its own keyframes, so the circles'
    scene2-vibrate (scene2.css) stays independent. */
-#scene2.event-shake .slot {
-    /* transform, not translate: the slots already use translate to pin themselves */
+#scene2.event-shake .element {
     animation: scene2-event-shake 400ms steps(2, end) infinite;
     /* random start per element (--phase from randomStyle.ts) */
     animation-delay: calc(var(--phase, 0) * -400ms);
@@ -36,8 +36,7 @@
 
 /* Rotate: each element spins on itself, clockwise or anticlockwise at random
    (--direction from randomStyle.ts), starting at a random angle (--phase). */
-#scene2.event-rotate .slot {
-    /* transform rotates around the element's own center, on top of its slot translate */
+#scene2.event-rotate .spin {
     animation: scene2-event-rotate 8s linear infinite;
     animation-delay: calc(var(--phase, 0) * -8s);
 }
@@ -45,5 +44,23 @@
 @keyframes scene2-event-rotate {
     to {
         transform: rotate(calc(var(--direction, 1) * 360deg));
+    }
+}
+
+/* Orbit: the elements travel around the flower together, keeping their spacing and staying
+   level. Turning --orbit-angle moves each .slot along the ring (positioning in scene2.css). */
+@property --orbit-angle {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 0deg;
+}
+
+#scene2.event-orbit .slot {
+    animation: scene2-event-orbit 20s linear infinite;
+}
+
+@keyframes scene2-event-orbit {
+    to {
+        --orbit-angle: 360deg;
     }
 }

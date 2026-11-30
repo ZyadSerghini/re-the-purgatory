@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { type Slot, slotStyle } from './slots.ts'
-import { useRandomStyle } from './randomStyle.ts'
+import type { Slot } from './slots.ts'
+import Placed from './Placed.tsx'
 
 type InputProps = {
     inputSlot: Slot
@@ -11,8 +11,6 @@ type InputProps = {
 /** The input and its Submit button share one form but sit in separate slots. */
 function Input({ inputSlot, buttonSlot, onSubmit }: InputProps) {
     const [userAnswer, setUserAnswer] = useState('')
-    const inputRandomStyle = useRandomStyle()
-    const buttonRandomStyle = useRandomStyle()
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
@@ -24,24 +22,22 @@ function Input({ inputSlot, buttonSlot, onSubmit }: InputProps) {
 
     return (
         <form onSubmit={handleSubmit}>
-            <input
-                className="slot"
-                id="answer-input"
-                style={{ ...slotStyle(inputSlot), ...inputRandomStyle }}
-                autoFocus
-                autoComplete="off"
-                placeholder="Type your answer..."
-                value={userAnswer}
-                onChange={(e) => setUserAnswer(e.target.value)}
-            />
-            <button
-                className="slot"
-                id="submit"
-                type="submit"
-                style={{ ...slotStyle(buttonSlot), ...buttonRandomStyle }}
-            >
-                Submit
-            </button>
+            <Placed slot={inputSlot}>
+                <input
+                    className="element"
+                    id="answer-input"
+                    autoFocus
+                    autoComplete="off"
+                    placeholder="Type your answer..."
+                    value={userAnswer}
+                    onChange={(e) => setUserAnswer(e.target.value)}
+                />
+            </Placed>
+            <Placed slot={buttonSlot}>
+                <button className="element" id="submit" type="submit">
+                    Submit
+                </button>
+            </Placed>
         </form>
     )
 }
