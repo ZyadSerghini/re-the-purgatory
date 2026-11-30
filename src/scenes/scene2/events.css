@@ -47,20 +47,17 @@
     }
 }
 
-/* Orbit: the elements travel around the flower together, keeping their spacing and staying
-   level. Turning --orbit-angle moves each .slot along the ring (positioning in scene2.css). */
-@property --orbit-angle {
-    syntax: '<angle>';
-    inherits: true;
-    initial-value: 0deg;
+/* Eyes (scene event): EYE_COPIES extra eye flowers at random spots (Scene2.tsx),
+   behind the elements like the main one. Always rendered, shown only by this class. */
+#scene2 .eye-copy {
+    display: none;
+    position: absolute;
+    translate: -50% -50%;
+    height: var(--flower-size);
+    z-index: -1;
+    pointer-events: none;
 }
 
-#scene2.event-orbit .slot {
-    animation: scene2-event-orbit 20s linear infinite;
-}
-
-@keyframes scene2-event-orbit {
-    to {
-        --orbit-angle: 360deg;
-    }
+#scene2.event-eyes .eye-copy {
+    display: block;
 }

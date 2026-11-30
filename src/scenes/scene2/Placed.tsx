@@ -5,7 +5,7 @@ import { useRandomStyle } from './randomStyle.ts'
 /**
  * Puts an element at its slot inside one layer per event, so events combine instead of
  * overriding each other's `animation` (events.css):
- * .slot (position around the flower, orbit) > .spin (rotate) > the element (shake).
+ * .slot (position around the flower) > .spin (rotate) > the element (shake).
  */
 function Placed({ slot, children }: { slot: Slot; children: ReactNode }) {
     // Inherited by every layer below.

@@ -1,16 +1,14 @@
 /* Question, input and Submit each sit in one of the slots around the flower (slots.ts),
    inside the event layers of Placed.tsx. */
 #scene2 .slot {
-    /* --orbit-angle is 0 unless the orbit event turns it (events.css) */
-    --angle: calc(var(--slot-angle) + var(--orbit-angle));
     position: absolute;
-    left: calc(50% + cos(var(--angle)) * var(--ring-radius));
-    top: calc(50% + sin(var(--angle)) * var(--ring-radius));
+    left: calc(50% + cos(var(--slot-angle)) * var(--ring-radius));
+    top: calc(50% + sin(var(--slot-angle)) * var(--ring-radius));
     /* Pinned by the edge or corner facing the flower, so it never covers it:
-       right of the flower → left edge, diagonals → corners, and in between as it orbits. */
-    translate: calc(-50% + 50% * clamp(-1, 1.42 * cos(var(--angle)), 1))
-        calc(-50% + 50% * clamp(-1, 1.42 * sin(var(--angle)), 1));
-    /* fixed width, so text doesn't rewrap as the slot moves */
+       right of the flower → left edge, diagonals → corners. */
+    translate: calc(-50% + 50% * clamp(-1, 1.42 * cos(var(--slot-angle)), 1))
+        calc(-50% + 50% * clamp(-1, 1.42 * sin(var(--slot-angle)), 1));
+    /* its own width: otherwise slots near the right edge would squeeze the text */
     width: max-content;
 }
 
