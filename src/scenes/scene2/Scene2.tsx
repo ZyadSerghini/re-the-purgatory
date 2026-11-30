@@ -2,9 +2,22 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import type { GameState, PublicQuestion, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
 import { pickSlots } from './slots.ts'
+import { useRandomPhase } from './phase.ts'
 import Input from './Input.tsx'
 import Question from './Question.tsx'
 import './scene2.css'
+import './events.css'
+
+// The random event currently on: the `event-<name>` class from events.css.
+const ACTIVE_EVENT = 'shake'
+
+// Dev-only: ?events=a,b turns on exactly those events instead (?events= turns them all off).
+const eventsParam = import.meta.env.DEV
+    ? new URLSearchParams(window.location.search).get('events')
+    : null
+const eventClasses = (eventsParam === null ? [ACTIVE_EVENT] : eventsParam.split(','))
+    .filter(Boolean)
+    .map((name) => `event-${name}`)
 
 type Scene2Props = {
     state: QuizState
@@ -25,21 +38,30 @@ function Scene2({ state, onState }: Scene2Props) {
     }, [state])
 
     return (
-        <div className="scene" id="scene2">
+        <div className={['scene', ...eventClasses].join(' ')} id="scene2">
             <img id="eye-flower" src="/img/scene2/flowereye.png" alt="" />
             <Board
                 key={state.question.id}
                 question={state.question}
                 onSubmit={(answer) => submitAnswer(answer).then(onState)}
             />
-            <div className="bottom-float bottom-left">{shapes.slice(0, half).map(renderShape)}</div>
-            <div className="bottom-float bottom-right">{shapes.slice(half).map(renderShape)}</div>
+            <div className="bottom-float bottom-left">
+                {shapes.slice(0, half).map((lit, i) => (
+                    <Circle key={i} lit={lit} />
+                ))}
+            </div>
+            <div className="bottom-float bottom-right">
+                {shapes.slice(half).map((lit, i) => (
+                    <Circle key={i} lit={lit} />
+                ))}
+            </div>
         </div>
     )
 }
 
-function renderShape(lit: boolean, i: number) {
-    return <img key={i} src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} />
+function Circle({ lit }: { lit: boolean }) {
+    const phase = useRandomPhase()
+    return <img src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} style={phase} />
 }
 
 type BoardProps = {
