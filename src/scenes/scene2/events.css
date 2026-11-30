@@ -1,5 +1,5 @@
 /*
- * Random events: each is a class on #scene2, switched on by ACTIVE_EVENT in Scene2.tsx.
+ * Random events: each is a class on #scene2, switched on by ACTIVE_EVENTS in Scene2.tsx.
  * They apply to the elements (question, input, Submit). Each event animates its own
  * layer from Placed.tsx, so several can run at once.
  * Dev shortcut: ?events=shake (comma-separated for several, empty for none).
@@ -60,4 +60,66 @@
 
 #scene2.event-eyes .eye-copy {
     display: block;
+}
+
+/* Popups (scene event): image pop-ups over everything, closed with their X (Popups.tsx).
+   Each one jumps slowly between its spot and a second one nearby (--dx, --dy). */
+#scene2 .popup {
+    position: absolute;
+    translate: -50% -50%;
+    z-index: 10;
+    border: 0.6vh solid white;
+    background-color: white;
+    animation: scene2-popup-wobble 1.6s infinite;
+}
+
+#scene2 .popup img {
+    display: block;
+    max-width: 28vw;
+    max-height: 35vh;
+}
+
+/* Windows XP close button: pixel-art SVGs from XP.css (MIT, see public/img/xp/) */
+#scene2 .popup-close {
+    position: absolute;
+    top: 0.6vh;
+    right: 0.6vh;
+    width: 4.5vh;
+    height: 4.5vh;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: url(/img/xp/close.svg) center / contain no-repeat;
+    cursor: pointer;
+}
+
+#scene2 .popup-close:hover {
+    background-image: url(/img/xp/close-hover.svg);
+}
+
+#scene2 .popup-close:active {
+    background-image: url(/img/xp/close-active.svg);
+}
+
+@keyframes scene2-popup-wobble {
+    0%,
+    49.9% {
+        transform: translate(0, 0);
+    }
+    50%,
+    100% {
+        transform: translate(var(--dx), var(--dy));
+    }
+}
+
+/* Foxy (scene event): a full-screen jumpscare GIF played once at random times (Foxy.tsx).
+   Above everything, but lets clicks through. */
+#scene2 .foxy {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 20;
+    pointer-events: none;
 }

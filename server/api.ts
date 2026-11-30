@@ -1,5 +1,7 @@
 import express, { type Request, type Response } from 'express'
 import { randomUUID } from 'node:crypto'
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import questions from './questions.ts'
 import type { GameState } from '../shared/types.ts'
 
@@ -106,9 +108,15 @@ function view(session: Session, durationMs: number, outro?: string[]): GameState
  * Mounted at /api by the Vite dev server (debug on) and by the production server (debug off).
  * Debug adds the /debug route and the short question timer.
  */
-export function createApi({ debug }: { debug: boolean }) {
+export function createApi({ debug, publicDir }: { debug: boolean; publicDir: string }) {
     const api = express()
     const durationMs = debug ? DEV_QUESTION_DURATION_MS : QUESTION_DURATION_MS
+
+    // Image file names in public/img/popups, read on each call so new images show up live.
+    api.get('/popups', async (_req, res) => {
+        const files = await readdir(join(publicDir, 'img/popups')).catch(() => [])
+        res.json(files.filter((file) => /\.(png|jpe?g|gif|webp|avif)$/i.test(file)))
+    })
 
     api.get('/state', (req, res) => {
         res.json(view(getSession(req, res, durationMs), durationMs))

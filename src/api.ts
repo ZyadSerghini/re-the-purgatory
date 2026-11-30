@@ -13,5 +13,9 @@ export const fetchState = (): Promise<GameState> => fetch('/api/state').then((re
 
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
+/** Image file names in public/img/popups. */
+export const fetchPopupImages = (): Promise<string[]> =>
+    fetch('/api/popups').then((res) => res.json())
+
 /** Dev server only. */
 export const setDebugState = (body: { scene: number; score: number }) => post('/api/debug', body)

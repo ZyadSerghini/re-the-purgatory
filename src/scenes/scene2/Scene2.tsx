@@ -5,11 +5,13 @@ import { pickSlots } from './slots.ts'
 import { useRandomStyle } from './randomStyle.ts'
 import Input from './Input.tsx'
 import Question from './Question.tsx'
+import Popups from './Popups.tsx'
+import Foxy from './Foxy.tsx'
 import './scene2.css'
 import './events.css'
 
-// The random event currently on: the `event-<name>` class from events.css.
-const ACTIVE_EVENT = 'eyes'
+// The random events currently on, any number at once: `event-<name>` classes from events.css.
+const ACTIVE_EVENTS = ['foxy']
 
 // How many extra eye flowers the eyes event shows.
 const EYE_COPIES = 4
@@ -18,9 +20,8 @@ const EYE_COPIES = 4
 const eventsParam = import.meta.env.DEV
     ? new URLSearchParams(window.location.search).get('events')
     : null
-const eventClasses = (eventsParam === null ? [ACTIVE_EVENT] : eventsParam.split(','))
-    .filter(Boolean)
-    .map((name) => `event-${name}`)
+const activeEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.split(',')).filter(Boolean)
+const eventClasses = activeEvents.map((name) => `event-${name}`)
 
 type Point = { x: number; y: number }
 
@@ -98,6 +99,8 @@ function Scene2({ state, onState }: Scene2Props) {
                 question={state.question}
                 onSubmit={(answer) => submitAnswer(answer).then(onState)}
             />
+            <Popups enabled={activeEvents.includes('popups')} />
+            <Foxy enabled={activeEvents.includes('foxy')} />
             <div className="bottom-float bottom-left">
                 {shapes.slice(0, half).map((lit, i) => (
                     <Circle key={i} lit={lit} />

@@ -9,7 +9,10 @@ export default defineConfig({
         {
             name: 'purgatory-api',
             configureServer(server) {
-                server.middlewares.use('/api', createApi({ debug: true }))
+                server.middlewares.use(
+                    '/api',
+                    createApi({ debug: true, publicDir: server.config.publicDir })
+                )
             },
         },
     ],
