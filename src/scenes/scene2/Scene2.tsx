@@ -1,8 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { GameState, PublicQuestion, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
-import layouts from './layouts.ts'
-import Picture from './Picture.tsx'
+import { pickSlots } from './slots.ts'
 import Input from './Input.tsx'
 import Question from './Question.tsx'
 import './scene2.css'
@@ -27,6 +26,7 @@ function Scene2({ state, onState }: Scene2Props) {
 
     return (
         <div className="scene" id="scene2">
+            <img id="eye-flower" src="/img/scene2/flowereye.png" alt="" />
             <Board
                 key={state.question.id}
                 question={state.question}
@@ -39,14 +39,7 @@ function Scene2({ state, onState }: Scene2Props) {
 }
 
 function renderShape(lit: boolean, i: number) {
-    return <img key={i} src="/img/shape.png" className={lit ? 'lit' : undefined} />
-}
-
-function randomLayout() {
-    return {
-        layoutChoice: Math.floor(Math.random() * layouts.length),
-        orders: [0, 1, 2].sort(() => Math.random() - 0.5),
-    }
+    return <img key={i} src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} />
 }
 
 type BoardProps = {
@@ -54,20 +47,15 @@ type BoardProps = {
     onSubmit: (answer: string) => void
 }
 
-/** Remounted per question (see key above): new random layout, empty input. */
+/** Remounted per question (see key above): 3 new random slots, empty input. */
 function Board({ question, onSubmit }: BoardProps) {
-    const [{ layoutChoice, orders }] = useState(randomLayout)
+    const [[questionSlot, inputSlot, buttonSlot]] = useState(() => pickSlots(3))
 
     return (
-        <div id="main">
-            <Picture
-                src={question.image ?? 'ph.jpg'}
-                layout_choice={layoutChoice}
-                order={orders[0]}
-            />
-            <Input layout_choice={layoutChoice} order={orders[1]} onSubmit={onSubmit} />
-            <Question question={question.question} layout_choice={layoutChoice} order={orders[2]} />
-        </div>
+        <>
+            <Question question={question.question} slot={questionSlot} />
+            <Input inputSlot={inputSlot} buttonSlot={buttonSlot} onSubmit={onSubmit} />
+        </>
     )
 }
 

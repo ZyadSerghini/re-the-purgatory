@@ -6,9 +6,9 @@ import Scene1 from './scenes/scene1/Scene1.tsx'
 import Scene2 from './scenes/scene2/Scene2.tsx'
 
 // Dev-only shortcuts. They overwrite your server session, so a plain reload stays where they put you.
-//   ?scene=N        restart at scene N with 0 points (?scene=1 resets everything)
-//   ?score=K        start the scene with K points; reaching its target plays its outro
-//                   e.g. ?score=5 (scene 1 outro, then scene 2), ?scene=2&score=5 (ending)
+//   ?scene=N        restart at scene N with the previous scenes' points (?scene=1 resets everything)
+//   ?score=K        start with K total points; reaching the scene's target plays its outro
+//                   e.g. ?score=5 (scene 1 outro, then scene 2), ?scene=2&score=20 (ending)
 const params = new URLSearchParams(window.location.search)
 const debug = import.meta.env.DEV && (params.has('scene') || params.has('score'))
 

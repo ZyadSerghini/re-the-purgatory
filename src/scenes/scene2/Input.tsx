@@ -1,43 +1,40 @@
 import { useState } from 'react'
-import layouts from './layouts.ts'
+import { type Slot, slotStyle } from './slots.ts'
 
 type InputProps = {
-    layout_choice: number
-    order: number
+    inputSlot: Slot
+    buttonSlot: Slot
     onSubmit: (answer: string) => void
 }
 
-function Input(props: InputProps) {
-    const layout = layouts[props.layout_choice][props.order]
-
+/** The input and its Submit button share one form but sit in separate slots. */
+function Input({ inputSlot, buttonSlot, onSubmit }: InputProps) {
     const [userAnswer, setUserAnswer] = useState('')
 
     function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
         const answer = userAnswer.trim()
         if (!answer) return
-        props.onSubmit(answer)
+        onSubmit(answer)
         setUserAnswer('')
     }
 
     return (
-        <div
-            id="input_div"
-            style={{
-                gridArea: `${layout[0]} / ${layout[1]} / span ${layout[2]} / span ${layout[3]}`,
-            }}
-        >
-            <form onSubmit={handleSubmit}>
-                <input
-                    autoFocus
-                    autoComplete="off"
-                    placeholder="Type your answer..."
-                    value={userAnswer}
-                    onChange={(e) => setUserAnswer(e.target.value)}
-                />
-                <button type="submit">Submit</button>
-            </form>
-        </div>
+        <form onSubmit={handleSubmit}>
+            <input
+                className="slot"
+                id="answer-input"
+                style={slotStyle(inputSlot)}
+                autoFocus
+                autoComplete="off"
+                placeholder="Type your answer..."
+                value={userAnswer}
+                onChange={(e) => setUserAnswer(e.target.value)}
+            />
+            <button className="slot" id="submit" type="submit" style={slotStyle(buttonSlot)}>
+                Submit
+            </button>
+        </form>
     )
 }
 

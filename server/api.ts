@@ -3,9 +3,12 @@ import { randomUUID } from 'node:crypto'
 import questions from './questions.ts'
 import type { GameState } from '../shared/types.ts'
 
+// Time before a question is swapped: 4s on the dev server to test swaps quickly.
 const QUESTION_DURATION_MS = 30_000
+const DEV_QUESTION_DURATION_MS = 4_000
 
-// Scene N is SCENES[N - 1]. Outro lines are sent only once the scene is won,
+// Scene N is SCENES[N - 1]. Points add up across scenes: `pointsToWin` is the total
+// needed by the end of that scene. Outro lines are sent only once the scene is won,
 // so they can't be read ahead of time. The last scene's outro ends the game.
 const SCENES = [
     {
@@ -13,7 +16,7 @@ const SCENES = [
         outro: ['Placeholder line one.', 'Placeholder line two.', 'Placeholder line three.'],
     },
     {
-        pointsToWin: 5,
+        pointsToWin: 20,
         outro: [
             'Scene 2 placeholder one.',
             'Scene 2 placeholder two.',
@@ -22,8 +25,8 @@ const SCENES = [
     },
 ]
 
-/** `scene` goes past SCENES.length once the last scene is won. `score` counts in the current scene. */
-type Session = { scene: number; score: number; solved: number[]; current: number; askedAt: number }
+/** `scene` goes past SCENES.length once the last scene is won. The score is `solved.length`. */
+type Session = { scene: number; solved: number[]; current: number; askedAt: number }
 
 // In memory: all progress resets when the server restarts.
 const sessions = new Map<string, Session>()
@@ -59,58 +62,60 @@ function nextQuestion(session: Session) {
 /** Scores the current question. Returns the scene's outro lines when this point wins it. */
 function award(session: Session): string[] | undefined {
     session.solved.push(session.current)
-    session.score += 1
     const { pointsToWin, outro } = SCENES[session.scene - 1]
-    if (session.score < pointsToWin) {
+    if (session.solved.length < pointsToWin) {
         nextQuestion(session)
         return undefined
     }
     session.scene += 1
-    session.score = 0
     if (!isOver(session)) nextQuestion(session)
     return outro
 }
 
 /** The caller's session (created on first visit), with an expired question already swapped. */
-function getSession(req: Request, res: Response): Session {
+function getSession(req: Request, res: Response, durationMs: number): Session {
     const sid = req.headers.cookie?.match(/(?:^|;\s*)sid=([^;]+)/)?.[1]
     let session = sid ? sessions.get(sid) : undefined
     if (!session) {
         const newSid = randomUUID()
-        session = { scene: 1, score: 0, solved: [], current: -1, askedAt: 0 }
+        session = { scene: 1, solved: [], current: -1, askedAt: 0 }
         nextQuestion(session)
         sessions.set(newSid, session)
         res.cookie('sid', newSid, { httpOnly: true, sameSite: 'strict' })
     }
-    if (!isOver(session) && Date.now() - session.askedAt >= QUESTION_DURATION_MS) {
+    if (!isOver(session) && Date.now() - session.askedAt >= durationMs) {
         nextQuestion(session)
     }
     return session
 }
 
-function view(session: Session, outro?: string[]): GameState {
+function view(session: Session, durationMs: number, outro?: string[]): GameState {
     if (isOver(session)) return { scene: 'end', outro: SCENES[SCENES.length - 1].outro }
     const { question, image } = questions[session.current]
     return {
         scene: session.scene,
-        score: session.score,
+        score: session.solved.length,
         pointsToWin: SCENES[session.scene - 1].pointsToWin,
-        expiresIn: session.askedAt + QUESTION_DURATION_MS - Date.now(),
+        expiresIn: session.askedAt + durationMs - Date.now(),
         question: { id: session.current, question, image },
         outro,
     }
 }
 
-/** Mounted at /api by the Vite dev server (debug on) and by the production server (debug off). */
+/**
+ * Mounted at /api by the Vite dev server (debug on) and by the production server (debug off).
+ * Debug adds the /debug route and the short question timer.
+ */
 export function createApi({ debug }: { debug: boolean }) {
     const api = express()
+    const durationMs = debug ? DEV_QUESTION_DURATION_MS : QUESTION_DURATION_MS
 
     api.get('/state', (req, res) => {
-        res.json(view(getSession(req, res)))
+        res.json(view(getSession(req, res, durationMs), durationMs))
     })
 
     api.post('/answer', express.json(), (req, res) => {
-        const session = getSession(req, res)
+        const session = getSession(req, res, durationMs)
         const { answer } = req.body ?? {}
         if (typeof answer !== 'string') {
             res.status(400).json({ error: 'Expected { answer: string }' })
@@ -118,22 +123,25 @@ export function createApi({ debug }: { debug: boolean }) {
         }
         const correct =
             !isOver(session) && normalize(answer) === normalize(questions[session.current].answer)
-        res.json(view(session, correct ? award(session) : undefined))
+        res.json(view(session, durationMs, correct ? award(session) : undefined))
     })
 
     if (debug) {
-        // Restarts the session at `scene` (default 1), then scores `score` points (default 0).
-        // Reaching the scene's target returns its outro, exactly like a winning answer.
+        // Restarts the session at `scene` (default 1) with `score` total points, by default
+        // the previous scene's target. Reaching the scene's target returns its outro,
+        // exactly like a winning answer.
         api.post('/debug', express.json(), (req, res) => {
-            const session = getSession(req, res)
+            const session = getSession(req, res, durationMs)
             const scene = Math.min(Math.max(Number(req.body?.scene) || 1, 1), SCENES.length)
-            Object.assign(session, { scene, score: 0, solved: [] })
+            const previousTarget = scene > 1 ? SCENES[scene - 2].pointsToWin : 0
+            const score = Math.max(Number(req.body?.score) || 0, previousTarget)
+            Object.assign(session, { scene, solved: [] })
             nextQuestion(session)
             let outro: string[] | undefined
-            for (let i = 0; i < (Number(req.body?.score) || 0) && session.scene === scene; i++) {
+            while (session.solved.length < score && session.scene === scene) {
                 outro = award(session)
             }
-            res.json(view(session, outro))
+            res.json(view(session, durationMs, outro))
         })
     }
 
