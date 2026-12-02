@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react'
-import { fetchPopupImages } from '../../api.ts'
+import { fetchImages } from '../../api.ts'
 
 // While the popups event is on, a pop-up opens at a random spot every POPUP_INTERVAL_MS,
 // as long as fewer than MAX_POPUPS are open.
@@ -18,7 +18,7 @@ function Popups({ enabled }: { enabled: boolean }) {
     useEffect(() => {
         if (!enabled) return
         let cancelled = false
-        fetchPopupImages().then((list) => {
+        fetchImages('popups').then((list) => {
             if (!cancelled) setImages(list)
         })
         return () => {

@@ -16,9 +16,9 @@ export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 /** Swaps the question right away (scene 2's switch event). */
 export const skipQuestion = () => post('/api/skip', {})
 
-/** Image file names in public/img/popups. */
-export const fetchPopupImages = (): Promise<string[]> =>
-    fetch('/api/popups').then((res) => res.json())
+/** Image file names in public/img/<folder> (IMAGE_FOLDERS in server/api.ts). */
+export const fetchImages = (folder: 'popups' | 'backgrounds'): Promise<string[]> =>
+    fetch(`/api/images/${folder}`).then((res) => res.json())
 
 /** Dev server only: scene 2's events.json (active events, descriptions, incompatible pairs). */
 export const fetchEventRules = (): Promise<{

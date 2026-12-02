@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react'
 import type { GameState } from '../../../shared/types.ts'
-import { skipQuestion } from '../../api.ts'
+import { fetchImages, skipQuestion } from '../../api.ts'
 
 // Turning the switch event on switches the question a random number of times in this range.
 const MIN_SWITCHES = 1
@@ -32,8 +32,18 @@ function glitch(scene: HTMLElement) {
     )
 }
 
+/** Swaps the scene's background for another one from public/img/backgrounds. */
+function switchBackground(scene: HTMLElement, backgrounds: string[]) {
+    const current = getComputedStyle(scene).backgroundImage
+    const others = backgrounds.filter((file) => !current.includes(`/${file}`))
+    if (!others.length) return
+    const next = others[Math.floor(Math.random() * others.length)]
+    scene.style.backgroundImage = `url('/img/backgrounds/${next}')`
+}
+
 /**
- * Switches the question `times` times, each with a glitch; several switches come in a frenzy,
+ * Switches the question and the background `times` times, each with a glitch; several
+ * switches come in a frenzy,
  * FRENZY_GAP_MS apart. The server swaps the question each time, and the new state goes to
  * `onState`. Stops early if `stopped()` turns true.
  */
@@ -43,9 +53,11 @@ async function switchQuestions(
     onState: (state: GameState) => void,
     stopped: () => boolean
 ) {
+    const backgrounds = await fetchImages('backgrounds')
     for (let i = 0; i < times && !stopped(); i++) {
         if (i > 0) await sleep(FRENZY_GAP_MS)
         glitch(scene)
+        switchBackground(scene, backgrounds)
         const sound = glitchSound.cloneNode() as HTMLAudioElement
         sound.play().catch(() => {})
         const state = await skipQuestion()
@@ -59,7 +71,10 @@ type QuestionSwitchProps = {
     onState: (state: GameState) => void
 }
 
-/** The switch event: once when turned on, switches the question 1 to 3 times (random). */
+/**
+ * The switch event: once when turned on, switches the question and the background 1 to 3 times
+ * (random). The last background stays.
+ */
 function QuestionSwitch({ enabled, sceneRef, onState }: QuestionSwitchProps) {
     const run = useEffectEvent((stopped: () => boolean) => {
         const times = MIN_SWITCHES + Math.floor(Math.random() * (MAX_SWITCHES - MIN_SWITCHES + 1))

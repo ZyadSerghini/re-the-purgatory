@@ -6,6 +6,9 @@ import questions from './questions.ts'
 import { poisonQuestion } from './antiCheat.ts'
 import type { GameState } from '../shared/types.ts'
 
+// Folders of public/img the browser can list (scene 2's pop-ups and switch backgrounds).
+const IMAGE_FOLDERS = ['popups', 'backgrounds']
+
 // Time before a question is swapped: 4s on the dev server to test swaps quickly.
 const QUESTION_DURATION_MS = 30_000
 const DEV_QUESTION_DURATION_MS = 4_000
@@ -129,9 +132,13 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     const api = express()
     const durationMs = debug ? DEV_QUESTION_DURATION_MS : QUESTION_DURATION_MS
 
-    // Image file names in public/img/popups, read on each call so new images show up live.
-    api.get('/popups', async (_req, res) => {
-        const files = await readdir(join(publicDir, 'img/popups')).catch(() => [])
+    // Image file names in public/img/<folder>, read on each call so new images show up live.
+    api.get('/images/:folder', async (req, res) => {
+        if (!IMAGE_FOLDERS.includes(req.params.folder)) {
+            res.status(404).json({ error: 'Unknown image folder' })
+            return
+        }
+        const files = await readdir(join(publicDir, 'img', req.params.folder)).catch(() => [])
         res.json(files.filter((file) => /\.(png|jpe?g|gif|webp|avif)$/i.test(file)))
     })
 
