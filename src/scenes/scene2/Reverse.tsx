@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { CursorImage } from '../../Cursor.tsx'
-import { cursorKind, type CursorKind } from '../../cursorKind.ts'
+import { CursorImage } from './Cursor.tsx'
+import { cursorKind, type CursorKind } from './cursorKind.ts'
 
 // How long the half barrel roll takes.
 const ROLL_MS = 1000
@@ -17,7 +17,7 @@ type ReverseProps = {
  * it adds to the other events' shakes and glitches (which move it with `translate`) instead of
  * replacing them.
  *
- * Browsers can't move the real cursor (hidden everywhere, see Cursor.tsx), so over the scene
+ * Browsers can't move the real cursor (hidden over the scene, see Cursor.tsx), so over the scene
  * the drawn one is mirrored through the screen's centre: moving right moves it left, up moves it
  * down. Real clicks on the scene are blocked and replayed on what's under the fake cursor.
  */

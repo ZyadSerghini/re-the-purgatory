@@ -6,7 +6,7 @@ import type { QuestionEntry } from '../shared/types.ts'
 // solved in scene 1 never comes back in scene 2.
 // Placeholder questions (Attack on Titan) until the real ones are written.
 const questions: QuestionEntry[] = [
-    { question: 'What is the name of Eren?', answer: 'eren' },
+    { question: 'What is the 173824981th digit of pi?', answer: '8' },
     { question: 'What is the name of Mikasa?', answer: 'mikasa' },
     { question: 'What is the name of Armin?', answer: 'armin' },
     { question: 'What is the name of Levi?', answer: 'levi' },

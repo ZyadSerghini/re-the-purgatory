@@ -4,8 +4,33 @@
     flex-direction: column;
 }
 
+/* Scene 1's outro: the start menu's title font. */
+#outro.scene1 {
+    font-family: simbio;
+}
+
 .outro-line {
-    font-size: 2rem;
+    font-size: 5rem;
     opacity: 0;
     animation: fade-in 1.5s ease forwards;
+}
+
+/* Fade to white before the next scene (timing in Outro.tsx). */
+.to-white {
+    position: fixed;
+    inset: 0;
+    background-color: white;
+    opacity: 0;
+    animation: fade-in ease forwards;
+}
+
+/* Then the next scene fades in over white, faster than its usual fade-in (App.tsx). */
+.from-white {
+    position: fixed;
+    inset: 0;
+    background-color: white;
+}
+
+.from-white ~ .scene {
+    animation-duration: 1.5s !important;
 }

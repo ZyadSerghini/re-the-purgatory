@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { CURSOR_IMAGES, cursorKind, type CursorKind } from './cursorKind.ts'
 
-// Browsers only animate cursors drawn by the page, so the real one is hidden everywhere
-// (index.css) and this image follows the mouse. Tip (hotspot) in the top-left corner.
+// Browsers only animate cursors drawn by the page, so over scene 2 the real one is hidden
+// (events.css) and this image follows the mouse. Tip (hotspot) in the top-left corner.
 
 type CursorImageProps = { x: number; y: number; kind: CursorKind; className?: string }
 
@@ -18,10 +18,11 @@ export function CursorImage({ x, y, kind, className }: CursorImageProps) {
     )
 }
 
-// The reverse event (scene2/Reverse.tsx) draws its own, mirrored one over its scene.
-const REVERSED = '#scene2.event-reverse'
+// Only over scene 2 (not the mod menu), except while the reverse event (Reverse.tsx) draws its
+// own, mirrored one.
+const SHOWN = '#scene2:not(.event-reverse)'
 
-/** The cursor, on every scene. */
+/** Scene 2's cursor. Render it outside #scene2, whose turns and shakes would move it. */
 function Cursor() {
     const [cursor, setCursor] = useState<CursorImageProps | null>(null)
 
@@ -29,9 +30,9 @@ function Cursor() {
         const move = (e: PointerEvent) => {
             const target = e.target instanceof Element ? e.target : null
             setCursor(
-                target?.closest(REVERSED)
-                    ? null
-                    : { x: e.clientX, y: e.clientY, kind: cursorKind(target) }
+                target?.closest(SHOWN)
+                    ? { x: e.clientX, y: e.clientY, kind: cursorKind(target) }
+                    : null
             )
         }
         // Gone when the mouse leaves the window.

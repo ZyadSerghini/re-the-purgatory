@@ -16,7 +16,11 @@ const DEV_QUESTION_DURATION_MS = 4_000
 const SCENES = [
     {
         pointsToWin: 5,
-        outro: ['Placeholder line one.', 'Placeholder line two.', 'Placeholder line three.'],
+        outro: [
+            'What?',
+            'Did you really think it was over?',
+            "You really don't know when to quit, do you?",
+        ],
     },
     {
         pointsToWin: 20,
@@ -157,12 +161,19 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     if (debug) {
         // Restarts the session at `scene` (default 1) with `score` total points, by default
         // the previous scene's target. Reaching the scene's target returns its outro,
-        // exactly like a winning answer.
+        // exactly like a winning answer. `outro: N` stands for scene N with its target: its
+        // outro plays.
         api.post('/debug', express.json(), (req, res) => {
             const session = getSession(req, res, durationMs)
-            const scene = Math.min(Math.max(Number(req.body?.scene) || 1, 1), SCENES.length)
+            const outroOf = Number(req.body?.outro) || 0
+            const scene = Math.min(
+                Math.max(outroOf || Number(req.body?.scene) || 1, 1),
+                SCENES.length
+            )
             const previousTarget = scene > 1 ? SCENES[scene - 2].pointsToWin : 0
-            const score = Math.max(Number(req.body?.score) || 0, previousTarget)
+            const score = outroOf
+                ? SCENES[scene - 1].pointsToWin
+                : Math.max(Number(req.body?.score) || 0, previousTarget)
             Object.assign(session, { scene, solved: [] })
             nextQuestion(session)
             let outro: string[] | undefined

@@ -8,6 +8,7 @@ import Foxy from './Foxy.tsx'
 import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import Reverse from './Reverse.tsx'
+import Cursor from './Cursor.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
 import { ACTIVE_EVENTS, compatibleEvents } from './eventRules.ts'
@@ -167,7 +168,8 @@ function Scene2({ state, onState }: Scene2Props) {
                     ))}
                 </div>
             </div>
-            {/* Outside #scene2, so the menu doesn't fade in or shake with the scene. */}
+            {/* Outside #scene2, so they don't fade in, turn or shake with the scene. */}
+            <Cursor />
             {ModMenu && (
                 <Suspense>
                     <ModMenu />

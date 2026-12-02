@@ -15,6 +15,7 @@
     font:
         bold 13px / 1.4 system-ui,
         sans-serif;
+    cursor: pointer;
 }
 
 .event-rules-open:hover {
@@ -43,6 +44,7 @@
 .event-rules button {
     font: inherit;
     color: inherit;
+    cursor: pointer;
 }
 
 /* The title (also the close button) stays pinned at the top while the list scrolls. It spans
@@ -125,6 +127,7 @@
 
 .event-rules .switch:disabled {
     opacity: 0.35;
+    cursor: not-allowed;
 }
 
 .event-rules-all-off {
@@ -142,6 +145,7 @@
 
 .event-rules-all-off:disabled {
     opacity: 0.4;
+    cursor: not-allowed;
 }
 
 .event-rules-warning {

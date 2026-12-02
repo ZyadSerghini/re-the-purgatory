@@ -1,50 +1,210 @@
-/* The Purgatory v1's first page. v1 relied on the browser's default body margin, font and
-   line height, which index.css changes. */
+/* The start menu (Intro.tsx): layers from back to front: the memory, the vignette, the grain,
+   then the text. */
 #intro {
     position: fixed;
     inset: 0;
     overflow: hidden;
-    padding: 8px;
-    font-family: initial;
-    line-height: normal;
-    background-color: black;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    display: grid;
+    place-items: center;
+    background-color: #070402;
+    color: #e6c48a;
+    transition:
+        opacity 1s ease,
+        filter 1s ease,
+        scale 1s ease;
 }
 
 #intro.leaving {
     opacity: 0;
-    transition: opacity 1s ease;
+    filter: blur(12px);
+    scale: 1.05;
 }
 
-#intro p {
-    color: white;
+/* v1's picture, too blurred to make out: a warm glow that slowly drifts and wavers like a
+   candle. */
+#intro .intro-memory {
+    position: absolute;
+    inset: -15%;
+    background: url(/img/intro/dawg.jpg) center / cover;
+    filter: blur(40px) grayscale(1) sepia(1) saturate(2.2) brightness(0.9);
+    opacity: 0.3;
+    animation:
+        intro-drift 24s ease-in-out infinite alternate,
+        intro-candle 4s ease-in-out infinite;
+}
+
+#intro .intro-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 20%, rgba(7, 4, 2, 0.95) 100%);
+}
+
+/* Film grain: noise that jumps around a few times a second. */
+#intro .intro-grain {
+    position: absolute;
+    inset: -50%;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.09;
+    pointer-events: none;
+    animation: intro-grain 0.8s steps(6) infinite;
+}
+
+#intro .intro-content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
     text-align: center;
 }
 
-#intro .title {
+#intro p {
+    margin: 0;
+}
+
+#intro .intro-whisper {
+    font-family: hypnos;
+    font-size: 0.9rem;
+    letter-spacing: 0.5em;
+    opacity: 0.4;
+}
+
+/* Glowing like candlelight, with a faint warm double. */
+#intro .intro-title {
+    margin: 0;
     font-family: simbio;
-    font-size: 10rem;
-    margin-top: 1vh;
-    margin-bottom: 0;
+    font-size: clamp(4rem, 10vw, 10rem);
+    font-weight: normal;
+    line-height: 1;
+    color: #f3d9a4;
+    text-shadow:
+        0.03em 0.02em rgba(150, 70, 20, 0.6),
+        0 0 0.3em rgba(255, 160, 60, 0.45),
+        0 0 1em rgba(255, 120, 30, 0.25);
 }
 
-#intro #warning {
-    font-size: 2rem;
-    margin-top: 0;
+#intro .intro-title span {
+    display: inline-block;
+    white-space: pre;
+    animation: intro-flicker 5s linear infinite;
+}
+
+#intro .intro-warning {
     font-family: silly;
-}
-
-#intro img {
-    width: 20%;
-    margin-bottom: 0;
+    font-size: 1.4rem;
+    opacity: 0.55;
 }
 
 #intro #enter {
+    position: relative;
+    margin-top: 2rem;
+    padding: 0.4rem 0.2rem 0.4rem 0.7rem;
+    border: none;
+    border-radius: 0;
+    background: none;
+    color: inherit;
     font-family: medieval;
-    font-size: 3rem;
-    margin-bottom: 100vh;
-    margin-top: 0;
-    text-decoration: underline;
+    font-size: 2rem;
+    letter-spacing: 0.5em;
+    animation: intro-breathe 3.5s ease-in-out infinite;
+}
+
+/* A thin line grows under "enter" on hover. */
+#intro #enter::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 0;
+    height: 1px;
+    background-color: currentColor;
+    transition:
+        width 0.6s ease,
+        left 0.6s ease;
+}
+
+#intro #enter:hover::after {
+    left: 0;
+    width: 100%;
+}
+
+#intro #enter:focus-visible {
+    outline: none;
+}
+
+@keyframes intro-drift {
+    from {
+        transform: scale(1.1) translate(-2%, -1%);
+    }
+    to {
+        transform: scale(1.3) translate(2%, 2%);
+    }
+}
+
+@keyframes intro-candle {
+    0%,
+    100% {
+        opacity: 0.3;
+    }
+    30% {
+        opacity: 0.24;
+    }
+    45% {
+        opacity: 0.33;
+    }
+    70% {
+        opacity: 0.27;
+    }
+}
+
+@keyframes intro-grain {
+    0% {
+        transform: translate(0, 0);
+    }
+    20% {
+        transform: translate(-5%, 3%);
+    }
+    40% {
+        transform: translate(4%, -6%);
+    }
+    60% {
+        transform: translate(-3%, -2%);
+    }
+    80% {
+        transform: translate(6%, 4%);
+    }
+    100% {
+        transform: translate(-2%, 5%);
+    }
+}
+
+/* Mostly lit, with a short stutter. */
+@keyframes intro-flicker {
+    0%,
+    90%,
+    100% {
+        opacity: 1;
+    }
+    91% {
+        opacity: 0.2;
+    }
+    92% {
+        opacity: 0.9;
+    }
+    93% {
+        opacity: 0.1;
+    }
+    95% {
+        opacity: 1;
+    }
+}
+
+@keyframes intro-breathe {
+    0%,
+    100% {
+        opacity: 0.35;
+    }
+    50% {
+        opacity: 0.9;
+    }
 }

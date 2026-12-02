@@ -319,6 +319,22 @@
     translate: -50% -50%;
 }
 
+/* Scene 2's cursor (Cursor.tsx): the real one is hidden over the scene and an animated one
+   drawn instead. Not on the mod menu, which is outside #scene2. */
+#scene2,
+#scene2 * {
+    cursor: none !important;
+}
+
+.cursor {
+    position: fixed;
+    z-index: 10001;
+    width: 64px;
+    height: 64px;
+    pointer-events: none;
+    image-rendering: pixelated;
+}
+
 /* Reverse (Reverse.tsx): the cursor drawn upside down, turned around its tip. */
 .cursor.reversed {
     rotate: 180deg;

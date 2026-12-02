@@ -36,4 +36,5 @@ export const saveEventRules = (rules: { active: string[]; incompatible: [string,
     })
 
 /** Dev server only. */
-export const setDebugState = (body: { scene: number; score: number }) => post('/api/debug', body)
+export const setDebugState = (body: { scene: number; score: number; outro: number }) =>
+    post('/api/debug', body)

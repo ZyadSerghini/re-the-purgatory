@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { GameState } from '../shared/types.ts'
 import { fetchState, setDebugState } from './api.ts'
 import Intro from './Intro.tsx'
@@ -10,13 +10,22 @@ import Scene2 from './scenes/scene2/Scene2.tsx'
 //   ?scene=N        restart at scene N with the previous scenes' points (?scene=1 resets everything)
 //   ?score=K        start with K total points; reaching the scene's target plays its outro
 //                   e.g. ?score=5 (scene 1 outro, then scene 2), ?scene=2&score=20 (ending)
+//   ?outro=N        play scene N's outro (transition), then carry on to what follows it
 const params = new URLSearchParams(window.location.search)
-const debug = import.meta.env.DEV && (params.has('scene') || params.has('score'))
+const debug = import.meta.env.DEV && ['scene', 'score', 'outro'].some((name) => params.has(name))
 
 // Loaded once per page load, outside React, so StrictMode's double effects can't open two sessions.
 const initialState = await (debug
-    ? setDebugState({ scene: Number(params.get('scene')), score: Number(params.get('score')) })
+    ? setDebugState({
+          scene: Number(params.get('scene')),
+          score: Number(params.get('score')),
+          outro: Number(params.get('outro')),
+      })
     : fetchState())
+
+const CHEERY_CRUSH = '/sounds/cheery_crush.mp3'
+// How long the scene after an outro takes to fade in from white (also in outro.css).
+const FROM_WHITE_MS = 1500
 
 function App() {
     const [state, setState] = useState(initialState)
@@ -24,6 +33,14 @@ function App() {
     const [outro, setOutro] = useState(initialState.outro)
     // The start menu, on every page load in scene 1 (its click lets scene 1's music play).
     const [intro, setIntro] = useState(initialState.scene === 1)
+    // Right after an outro: white behind the next scene while it fades in.
+    const [fromWhite, setFromWhite] = useState(false)
+
+    function endOutro() {
+        setOutro(undefined)
+        setFromWhite(true)
+        setTimeout(() => setFromWhite(false), FROM_WHITE_MS)
+    }
 
     function handleState(next: GameState) {
         setOutro(next.outro)
@@ -31,10 +48,31 @@ function App() {
     }
 
     if (state.scene === 'end') return <Outro lines={outro ?? []} />
-    if (outro) return <Outro lines={outro} onDone={() => setOutro(undefined)} />
+    if (outro) {
+        // Scene 1's outro (the next scene is 2) starts Cheery Crush, looping, as it fades out.
+        const scene1 = state.scene === 2
+        return (
+            <Outro
+                lines={outro}
+                onDone={endOutro}
+                song={scene1 ? CHEERY_CRUSH : undefined}
+                className={scene1 ? 'scene1' : undefined}
+            />
+        )
+    }
     if (intro) return <Intro onDone={() => setIntro(false)} />
-    if (state.scene === 1) return <Scene1 state={state} onState={handleState} />
-    return <Scene2 state={state} onState={handleState} />
+    const scene: ReactNode =
+        state.scene === 1 ? (
+            <Scene1 state={state} onState={handleState} />
+        ) : (
+            <Scene2 state={state} onState={handleState} />
+        )
+    return (
+        <>
+            {fromWhite && <div className="from-white" />}
+            {scene}
+        </>
+    )
 }
 
 export default App
