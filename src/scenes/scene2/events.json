@@ -11,7 +11,8 @@
         "foxy": "Foxy jumpscare with its sound and a screen shake, once when switched on.",
         "troll": "Elements vanish, a countdown line replaces the question, the flower becomes the haha face and random hands appear (troll.json).",
         "circles": "The score flowers on the sides become eye flowers, or troll faces while troll is on.",
-        "switch": "Glitches and switches the question 1 to 3 times in a quick frenzy, once when switched on (QuestionSwitch.tsx)."
+        "switch": "Glitches and switches the question 1 to 3 times in a quick frenzy, once when switched on (QuestionSwitch.tsx).",
+        "flash": "A hand with a camera (playing a random holo GIF) comes in from a corner, flashes, half-turns to the opposite corner, flashes again and leaves, once when switched on (Flash.tsx)."
     },
     "incompatible": [
         ["troll", "petals"],

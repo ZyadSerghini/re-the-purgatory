@@ -5,6 +5,7 @@ import { useRandomStyle } from './randomStyle.ts'
 import Board from './Board.tsx'
 import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
+import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
@@ -147,6 +148,7 @@ function Scene2({ state, onState }: Scene2Props) {
                 </div>
                 <Popups enabled={activeEvents.includes('popups')} />
                 <Foxy enabled={activeEvents.includes('foxy')} />
+                <Flash enabled={activeEvents.includes('flash')} />
                 <QuestionSwitch
                     enabled={activeEvents.includes('switch')}
                     sceneRef={sceneRef}
