@@ -95,6 +95,21 @@ function Scene2({ state, onState }: Scene2Props) {
     return (
         <>
             <div className={['scene', ...eventClasses].join(' ')} id="scene2" ref={sceneRef}>
+                {/* Heat-haze distortion for the unearned side flowers (scene2.css): noise that
+                    keeps changing, used to push the image's pixels around. */}
+                <svg className="svg-filters" aria-hidden="true">
+                    <filter id="scene2-mirage">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.08" numOctaves="2">
+                            <animate
+                                attributeName="baseFrequency"
+                                dur="3s"
+                                values="0.02 0.06; 0.03 0.11; 0.02 0.06"
+                                repeatCount="indefinite"
+                            />
+                        </feTurbulence>
+                        <feDisplacementMap in="SourceGraphic" scale="8" />
+                    </filter>
+                </svg>
                 {/* Copies first, so the main flower is drawn over them */}
                 {Array.from({ length: EYE_COPIES }, (_, i) => (
                     <img
