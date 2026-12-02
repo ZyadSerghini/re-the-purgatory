@@ -161,26 +161,36 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     }
 
     if (debug && eventRulesFile) {
-        // Saves which scene 2 events can't overlap ({ incompatible: [[a, b], ...] }). The event
-        // list itself stays as written in the file.
+        // The whole of events.json, for the mod menu (which doesn't import it, see overlap.ts).
+        api.get('/dev/event-rules', async (_req, res) => {
+            res.json(JSON.parse(await readFile(eventRulesFile, 'utf8')))
+        })
+
+        // Saves which scene 2 events are switched on and which can't overlap
+        // ({ active: [event, ...], incompatible: [[a, b], ...] }). The event list itself stays as
+        // written in the file.
         api.put('/dev/event-rules', express.json(), async (req, res) => {
             const rules = JSON.parse(await readFile(eventRulesFile, 'utf8'))
-            const incompatible = req.body?.incompatible
+            const { active, incompatible } = req.body ?? {}
+            const isEvent = (name: unknown) =>
+                typeof name === 'string' && Object.hasOwn(rules.events, name)
             const valid =
+                Array.isArray(active) &&
+                active.every(isEvent) &&
                 Array.isArray(incompatible) &&
                 incompatible.every(
                     (pair: unknown) =>
-                        Array.isArray(pair) &&
-                        pair.length === 2 &&
-                        pair.every((name) => Object.hasOwn(rules.events, name))
+                        Array.isArray(pair) && pair.length === 2 && pair.every(isEvent)
                 )
             if (!valid) {
-                res.status(400).json({ error: 'Expected { incompatible: [[event, event], ...] }' })
+                res.status(400).json({
+                    error: 'Expected { active: [event, ...], incompatible: [[event, event], ...] }',
+                })
                 return
             }
             // Formatted like the rest of the repo; prettier is a dev dependency, like this route.
             const { format } = await import('prettier')
-            const json = await format(JSON.stringify({ ...rules, incompatible }), {
+            const json = await format(JSON.stringify({ ...rules, active, incompatible }), {
                 parser: 'json',
                 tabWidth: 4,
                 printWidth: 100,

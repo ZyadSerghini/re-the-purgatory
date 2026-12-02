@@ -1,29 +1,13 @@
 import rules from './events.json'
+import { keepCompatible, type Pair } from './overlap.ts'
 
-// Every scene 2 event with a short description, and the pairs that can't run at the same time.
-// The pairs are edited with the dev panel (EventRulesPanel.tsx), which saves events.json.
+// Scene 2 events (events.json): the ones switched on (`active`), every event with a short
+// description, and the pairs that can't run at the same time. The dev mod menu
+// (EventRulesPanel.tsx) edits `active` and the pairs and saves events.json.
 
-export const EVENT_DESCRIPTIONS: Record<string, string> = rules.events
-export const EVENTS = Object.keys(EVENT_DESCRIPTIONS)
+/** The events switched on, in the order they were turned on (earlier ones win conflicts). */
+export const ACTIVE_EVENTS: string[] = rules.active
 
-export type Pair = [string, string]
-
-export const isPair = (pair: Pair, a: string, b: string) =>
-    (pair[0] === a && pair[1] === b) || (pair[0] === b && pair[1] === a)
-
-/** Whether `a` and `b` can be active together, according to `incompatible`. */
-export const canOverlap = (incompatible: Pair[], a: string, b: string) =>
-    !incompatible.some((pair) => isPair(pair, a, b))
-
-/**
- * The requested events, in order, minus any that can't overlap with one already kept:
- * between two incompatible events, the one listed first wins.
- */
-export function compatibleEvents(requested: string[]) {
-    const incompatible = rules.incompatible as Pair[]
-    const kept: string[] = []
-    for (const name of requested) {
-        if (kept.every((other) => canOverlap(incompatible, name, other))) kept.push(name)
-    }
-    return kept
-}
+/** The requested events minus those that can't overlap with one requested earlier. */
+export const compatibleEvents = (requested: string[]) =>
+    keepCompatible(requested, rules.incompatible as Pair[])

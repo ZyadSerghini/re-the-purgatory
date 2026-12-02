@@ -1,5 +1,5 @@
 /*
- * Random events: each is a class on #scene2, switched on by ACTIVE_EVENTS in Scene2.tsx.
+ * Random events: each is a class on #scene2, switched on by `active` in events.json (dev mod menu).
  * They apply to the elements (question, input, Submit). Each event animates its own
  * layer from Placed.tsx, so several can run at once.
  * Dev shortcut: ?events=shake (comma-separated for several, empty for none).

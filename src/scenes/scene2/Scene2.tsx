@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import type { GameState, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
 import { useRandomStyle } from './randomStyle.ts'
@@ -7,17 +7,16 @@ import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
-import { compatibleEvents } from './eventRules.ts'
+import { ACTIVE_EVENTS, compatibleEvents } from './eventRules.ts'
+import { ModMenu } from './modMenu.ts'
 import './scene2.css'
 import './events.css'
-
-// The random events currently on, any number at once: `event-<name>` classes from events.css.
-const ACTIVE_EVENTS = ['circles']
 
 // How many extra eye flowers the eyes event shows.
 const EYE_COPIES = 4
 
-// Dev-only: ?events=a,b turns on exactly those events instead (?events= turns them all off).
+// Dev-only: ?events=a,b turns on exactly those events instead of the mod menu's switches
+// (?events= turns them all off).
 const eventsParam = import.meta.env.DEV
     ? new URLSearchParams(window.location.search).get('events')
     : null
@@ -27,9 +26,6 @@ const requestedEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.spli
 // Events that can't overlap (events.json) are dropped: the first one requested wins.
 const activeEvents = compatibleEvents(requestedEvents)
 
-// Dev-only panel to edit which events can overlap. In the production build this is null and the
-// panel's code isn't included at all.
-const EventRulesPanel = import.meta.env.DEV ? lazy(() => import('./EventRulesPanel.tsx')) : null
 const eventClasses = activeEvents.map((name) => `event-${name}`)
 
 type Point = { x: number; y: number }
@@ -97,59 +93,62 @@ function Scene2({ state, onState }: Scene2Props) {
     }, [state])
 
     return (
-        <div className={['scene', ...eventClasses].join(' ')} id="scene2" ref={sceneRef}>
-            {/* Copies first, so the main flower is drawn over them */}
-            {Array.from({ length: EYE_COPIES }, (_, i) => (
+        <>
+            <div className={['scene', ...eventClasses].join(' ')} id="scene2" ref={sceneRef}>
+                {/* Copies first, so the main flower is drawn over them */}
+                {Array.from({ length: EYE_COPIES }, (_, i) => (
+                    <img
+                        key={i}
+                        ref={(copy) => {
+                            copyRefs.current[i] = copy
+                        }}
+                        className="eye-copy"
+                        src="/img/scene2/flowereye.png"
+                        alt=""
+                    />
+                ))}
                 <img
-                    key={i}
-                    ref={(copy) => {
-                        copyRefs.current[i] = copy
-                    }}
-                    className="eye-copy"
-                    src="/img/scene2/flowereye.png"
+                    id="eye-flower"
+                    ref={flowerRef}
+                    src={troll ? TROLL_FACE : '/img/scene2/flowereye.png'}
                     alt=""
                 />
-            ))}
-            <img
-                id="eye-flower"
-                ref={flowerRef}
-                src={troll ? TROLL_FACE : '/img/scene2/flowereye.png'}
-                alt=""
-            />
-            {troll && <TrollHands key={`troll-hands-${state.question.id}`} />}
-            {/* Holds the elements; the petals event turns it like a wheel. Outside Board, so the
+                {troll && <TrollHands key={`troll-hands-${state.question.id}`} />}
+                {/* Holds the elements; the petals event turns it like a wheel. Outside Board, so the
                 turning carries on across questions. */}
-            <div className="petals">
-                <Board
-                    key={state.question.id}
-                    question={state.question}
-                    onSubmit={(answer) => submitAnswer(answer).then(onState)}
-                />
-                {troll && (
-                    <TrollText
-                        key={`troll-text-${state.question.id}`}
-                        expiresIn={state.expiresIn}
+                <div className="petals">
+                    <Board
+                        key={state.question.id}
+                        question={state.question}
+                        onSubmit={(answer) => submitAnswer(answer).then(onState)}
                     />
-                )}
+                    {troll && (
+                        <TrollText
+                            key={`troll-text-${state.question.id}`}
+                            expiresIn={state.expiresIn}
+                        />
+                    )}
+                </div>
+                <Popups enabled={activeEvents.includes('popups')} />
+                <Foxy enabled={activeEvents.includes('foxy')} />
+                <div className="bottom-float bottom-left">
+                    {shapes.slice(0, half).map((lit, i) => (
+                        <Circle key={i} lit={lit} src={circleSrc} />
+                    ))}
+                </div>
+                <div className="bottom-float bottom-right">
+                    {shapes.slice(half).map((lit, i) => (
+                        <Circle key={i} lit={lit} src={circleSrc} />
+                    ))}
+                </div>
             </div>
-            <Popups enabled={activeEvents.includes('popups')} />
-            <Foxy enabled={activeEvents.includes('foxy')} />
-            <div className="bottom-float bottom-left">
-                {shapes.slice(0, half).map((lit, i) => (
-                    <Circle key={i} lit={lit} src={circleSrc} />
-                ))}
-            </div>
-            <div className="bottom-float bottom-right">
-                {shapes.slice(half).map((lit, i) => (
-                    <Circle key={i} lit={lit} src={circleSrc} />
-                ))}
-            </div>
-            {EventRulesPanel && (
+            {/* Outside #scene2, so the menu doesn't fade in or shake with the scene. */}
+            {ModMenu && (
                 <Suspense>
-                    <EventRulesPanel />
+                    <ModMenu />
                 </Suspense>
             )}
-        </div>
+        </>
     )
 }
 
