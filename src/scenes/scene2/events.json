@@ -8,11 +8,13 @@
         "eyes": "Extra full-size eye flowers scattered across the screen (how many: EYE_COPIES in Scene2.tsx).",
         "popups": "Image pop-ups from public/img/popups open every few seconds; close them with the X.",
         "foxy": "Foxy jumpscare with its sound and a screen shake, once when switched on.",
-        "troll": "Elements vanish, a countdown line replaces the question, the flower becomes the haha face and random hands appear (troll.json)."
+        "troll": "Elements vanish, a countdown line replaces the question, the flower becomes the haha face and random hands appear (troll.json).",
+        "circles": "The score flowers on the sides become eye flowers, or troll faces while troll is on."
     },
     "incompatible": [
         ["troll", "petals"],
         ["troll", "clones"],
-        ["troll", "foxy"]
+        ["troll", "foxy"],
+        ["troll", "eyes"]
     ]
 }

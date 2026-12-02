@@ -12,7 +12,7 @@ import './scene2.css'
 import './events.css'
 
 // The random events currently on, any number at once: `event-<name>` classes from events.css.
-const ACTIVE_EVENTS = ['troll', 'shake', 'petals']
+const ACTIVE_EVENTS = ['circles']
 
 // How many extra eye flowers the eyes event shows.
 const EYE_COPIES = 4
@@ -81,6 +81,12 @@ function Scene2({ state, onState }: Scene2Props) {
     }, [])
 
     const troll = activeEvents.includes('troll')
+    // The side score flowers: eye flowers with the circles event, troll faces if troll is on too.
+    const circleSrc = activeEvents.includes('circles')
+        ? troll
+            ? TROLL_FACE
+            : '/img/scene2/flowereye.png'
+        : '/img/scene2/flower.png'
 
     const onExpire = useEffectEvent(() => fetchState().then(onState))
 
@@ -130,12 +136,12 @@ function Scene2({ state, onState }: Scene2Props) {
             <Foxy enabled={activeEvents.includes('foxy')} />
             <div className="bottom-float bottom-left">
                 {shapes.slice(0, half).map((lit, i) => (
-                    <Circle key={i} lit={lit} />
+                    <Circle key={i} lit={lit} src={circleSrc} />
                 ))}
             </div>
             <div className="bottom-float bottom-right">
                 {shapes.slice(half).map((lit, i) => (
-                    <Circle key={i} lit={lit} />
+                    <Circle key={i} lit={lit} src={circleSrc} />
                 ))}
             </div>
             {EventRulesPanel && (
@@ -147,11 +153,9 @@ function Scene2({ state, onState }: Scene2Props) {
     )
 }
 
-function Circle({ lit }: { lit: boolean }) {
+function Circle({ lit, src }: { lit: boolean; src: string }) {
     const randomStyle = useRandomStyle()
-    return (
-        <img src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} style={randomStyle} />
-    )
+    return <img src={src} className={lit ? 'lit' : undefined} style={randomStyle} />
 }
 
 export default Scene2
