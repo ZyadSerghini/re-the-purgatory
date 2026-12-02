@@ -7,6 +7,7 @@ import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
 import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
+import Reverse from './Reverse.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
 import { ACTIVE_EVENTS, compatibleEvents } from './eventRules.ts'
@@ -149,6 +150,7 @@ function Scene2({ state, onState }: Scene2Props) {
                 <Popups enabled={activeEvents.includes('popups')} />
                 <Foxy enabled={activeEvents.includes('foxy')} />
                 <Flash enabled={activeEvents.includes('flash')} />
+                <Reverse enabled={activeEvents.includes('reverse')} sceneRef={sceneRef} />
                 <QuestionSwitch
                     enabled={activeEvents.includes('switch')}
                     sceneRef={sceneRef}

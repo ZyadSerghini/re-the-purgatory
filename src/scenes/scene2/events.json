@@ -1,5 +1,5 @@
 {
-    "active": [],
+    "active": ["reverse"],
     "events": {
         "shake": "The question, input and Submit tremble slightly. With petals, the flower and the whole wheel shake together.",
         "rotate": "Each element spins on itself, clockwise or anticlockwise at random.",
@@ -12,12 +12,14 @@
         "troll": "Elements vanish, a countdown line replaces the question, the flower becomes the haha face and random hands appear (troll.json).",
         "circles": "The score flowers on the sides become eye flowers, or troll faces while troll is on.",
         "switch": "Glitches and switches the question 1 to 3 times in a quick frenzy, once when switched on (QuestionSwitch.tsx).",
-        "flash": "A hand with a camera (playing a random holo GIF) comes in from a corner, flashes, half-turns to the opposite corner, flashes again and leaves, once when switched on (Flash.tsx)."
+        "flash": "A hand with a camera (playing a random holo GIF) comes in from a corner, flashes, half-turns to the opposite corner, flashes again and leaves, once when switched on (Flash.tsx).",
+        "reverse": "The whole screen does half a barrel roll and stays upside down, and the mouse is reversed (Reverse.tsx)."
     },
     "incompatible": [
         ["troll", "petals"],
         ["troll", "clones"],
         ["troll", "foxy"],
-        ["troll", "eyes"]
+        ["troll", "eyes"],
+        ["flash", "troll"]
     ]
 }

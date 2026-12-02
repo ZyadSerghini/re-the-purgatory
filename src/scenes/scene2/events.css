@@ -115,7 +115,6 @@
     border: none;
     border-radius: 0;
     background: url(/img/xp/close.svg) center / contain no-repeat;
-    cursor: pointer;
 }
 
 #scene2 .popup-close:hover {
@@ -318,4 +317,10 @@
     top: 12%;
     width: 70%;
     translate: -50% -50%;
+}
+
+/* Reverse (Reverse.tsx): the cursor drawn upside down, turned around its tip. */
+.cursor.reversed {
+    rotate: 180deg;
+    transform-origin: 0 0;
 }
