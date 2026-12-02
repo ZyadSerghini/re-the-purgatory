@@ -1,0 +1,51 @@
+/* The Purgatory v1's first page. v1 relied on the browser's default body margin, font and
+   line height, which index.css changes. */
+#intro {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    padding: 8px;
+    font-family: initial;
+    line-height: normal;
+    background-color: black;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#intro.leaving {
+    opacity: 0;
+    transition: opacity 1s ease;
+}
+
+#intro p {
+    color: white;
+    text-align: center;
+}
+
+#intro .title {
+    font-family: simbio;
+    font-size: 10rem;
+    margin-top: 1vh;
+    margin-bottom: 0;
+}
+
+#intro #warning {
+    font-size: 2rem;
+    margin-top: 0;
+    font-family: silly;
+}
+
+#intro img {
+    width: 20%;
+    margin-bottom: 0;
+}
+
+#intro #enter {
+    font-family: medieval;
+    font-size: 3rem;
+    margin-bottom: 100vh;
+    margin-top: 0;
+    text-decoration: underline;
+    cursor: grab;
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { GameState } from '../shared/types.ts'
 import { fetchState, setDebugState } from './api.ts'
+import Intro from './Intro.tsx'
 import Outro from './Outro.tsx'
 import Scene1 from './scenes/scene1/Scene1.tsx'
 import Scene2 from './scenes/scene2/Scene2.tsx'
@@ -21,6 +22,8 @@ function App() {
     const [state, setState] = useState(initialState)
     // The outro of the scene just won plays before the next scene; reloading skips it.
     const [outro, setOutro] = useState(initialState.outro)
+    // The start menu, on every page load in scene 1 (its click lets scene 1's music play).
+    const [intro, setIntro] = useState(initialState.scene === 1)
 
     function handleState(next: GameState) {
         setOutro(next.outro)
@@ -29,6 +32,7 @@ function App() {
 
     if (state.scene === 'end') return <Outro lines={outro ?? []} />
     if (outro) return <Outro lines={outro} onDone={() => setOutro(undefined)} />
+    if (intro) return <Intro onDone={() => setIntro(false)} />
     if (state.scene === 1) return <Scene1 state={state} onState={handleState} />
     return <Scene2 state={state} onState={handleState} />
 }
