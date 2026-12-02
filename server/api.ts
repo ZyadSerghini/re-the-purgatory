@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import questions from './questions.ts'
+import { poisonQuestion } from './antiCheat.ts'
 import type { GameState } from '../shared/types.ts'
 
 // Time before a question is swapped: 4s on the dev server to test swaps quickly.
@@ -99,7 +100,7 @@ function view(session: Session, durationMs: number, outro?: string[]): GameState
         score: session.solved.length,
         pointsToWin: SCENES[session.scene - 1].pointsToWin,
         expiresIn: session.askedAt + durationMs - Date.now(),
-        question: { id: session.current, question, image },
+        question: { id: session.current, question: poisonQuestion(question), image },
         outro,
     }
 }
