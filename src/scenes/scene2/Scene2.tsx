@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import type { GameState, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
 import { useRandomStyle } from './randomStyle.ts'
@@ -7,6 +7,7 @@ import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
+import { compatibleEvents } from './eventRules.ts'
 import './scene2.css'
 import './events.css'
 
@@ -23,10 +24,12 @@ const eventsParam = import.meta.env.DEV
 const requestedEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.split(',')).filter(
     Boolean
 )
-// troll and petals don't mix: with troll on, petals is ignored.
-const activeEvents = requestedEvents.includes('troll')
-    ? requestedEvents.filter((name) => name !== 'petals')
-    : requestedEvents
+// Events that can't overlap (events.json) are dropped: the first one requested wins.
+const activeEvents = compatibleEvents(requestedEvents)
+
+// Dev-only panel to edit which events can overlap. In the production build this is null and the
+// panel's code isn't included at all.
+const EventRulesPanel = import.meta.env.DEV ? lazy(() => import('./EventRulesPanel.tsx')) : null
 const eventClasses = activeEvents.map((name) => `event-${name}`)
 
 type Point = { x: number; y: number }
@@ -135,6 +138,11 @@ function Scene2({ state, onState }: Scene2Props) {
                     <Circle key={i} lit={lit} />
                 ))}
             </div>
+            {EventRulesPanel && (
+                <Suspense>
+                    <EventRulesPanel />
+                </Suspense>
+            )}
         </div>
     )
 }

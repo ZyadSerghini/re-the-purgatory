@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from 'express'
 import { randomUUID } from 'node:crypto'
-import { readdir } from 'node:fs/promises'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import questions from './questions.ts'
 import type { GameState } from '../shared/types.ts'
@@ -104,11 +104,18 @@ function view(session: Session, durationMs: number, outro?: string[]): GameState
     }
 }
 
+type ApiOptions = {
+    debug: boolean
+    publicDir: string
+    /** Scene 2's events.json, rewritten by the dev event rules panel. Dev server only. */
+    eventRulesFile?: string
+}
+
 /**
  * Mounted at /api by the Vite dev server (debug on) and by the production server (debug off).
- * Debug adds the /debug route and the short question timer.
+ * Debug adds the /debug and /dev/event-rules routes and the short question timer.
  */
-export function createApi({ debug, publicDir }: { debug: boolean; publicDir: string }) {
+export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     const api = express()
     const durationMs = debug ? DEV_QUESTION_DURATION_MS : QUESTION_DURATION_MS
 
@@ -150,6 +157,36 @@ export function createApi({ debug, publicDir }: { debug: boolean; publicDir: str
                 outro = award(session)
             }
             res.json(view(session, durationMs, outro))
+        })
+    }
+
+    if (debug && eventRulesFile) {
+        // Saves which scene 2 events can't overlap ({ incompatible: [[a, b], ...] }). The event
+        // list itself stays as written in the file.
+        api.put('/dev/event-rules', express.json(), async (req, res) => {
+            const rules = JSON.parse(await readFile(eventRulesFile, 'utf8'))
+            const incompatible = req.body?.incompatible
+            const valid =
+                Array.isArray(incompatible) &&
+                incompatible.every(
+                    (pair: unknown) =>
+                        Array.isArray(pair) &&
+                        pair.length === 2 &&
+                        pair.every((name) => Object.hasOwn(rules.events, name))
+                )
+            if (!valid) {
+                res.status(400).json({ error: 'Expected { incompatible: [[event, event], ...] }' })
+                return
+            }
+            // Formatted like the rest of the repo; prettier is a dev dependency, like this route.
+            const { format } = await import('prettier')
+            const json = await format(JSON.stringify({ ...rules, incompatible }), {
+                parser: 'json',
+                tabWidth: 4,
+                printWidth: 100,
+            })
+            await writeFile(eventRulesFile, json)
+            res.json({ ok: true })
         })
     }
 

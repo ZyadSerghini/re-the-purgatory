@@ -1,0 +1,18 @@
+{
+    "events": {
+        "shake": "The question, input and Submit tremble slightly. With petals, the flower and the whole wheel shake together.",
+        "rotate": "Each element spins on itself, clockwise or anticlockwise at random.",
+        "petals": "Elements point straight out like petals and turn around the flower like a wheel.",
+        "clones": "Working copies of the elements fill the empty spots (how many: CLONES in Board.tsx).",
+        "buds": "Small eye flowers in random spots, bobbing outward and back (how many: BUDS in Board.tsx).",
+        "eyes": "Extra full-size eye flowers scattered across the screen (how many: EYE_COPIES in Scene2.tsx).",
+        "popups": "Image pop-ups from public/img/popups open every few seconds; close them with the X.",
+        "foxy": "Foxy jumpscare with its sound and a screen shake, once when switched on.",
+        "troll": "Elements vanish, a countdown line replaces the question, the flower becomes the haha face and random hands appear (troll.json)."
+    },
+    "incompatible": [
+        ["troll", "petals"],
+        ["troll", "clones"],
+        ["troll", "foxy"]
+    ]
+}

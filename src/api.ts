@@ -17,5 +17,13 @@ export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 export const fetchPopupImages = (): Promise<string[]> =>
     fetch('/api/popups').then((res) => res.json())
 
+/** Dev server only: saves which scene 2 events can't overlap (events.json). */
+export const saveEventRules = (incompatible: [string, string][]) =>
+    fetch('/api/dev/event-rules', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ incompatible }),
+    })
+
 /** Dev server only. */
 export const setDebugState = (body: { scene: number; score: number }) => post('/api/debug', body)
