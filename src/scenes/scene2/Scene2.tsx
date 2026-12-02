@@ -5,6 +5,7 @@ import { useRandomStyle } from './randomStyle.ts'
 import Board from './Board.tsx'
 import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
+import QuestionSwitch from './QuestionSwitch.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
 import { ACTIVE_EVENTS, compatibleEvents } from './eventRules.ts'
@@ -146,6 +147,11 @@ function Scene2({ state, onState }: Scene2Props) {
                 </div>
                 <Popups enabled={activeEvents.includes('popups')} />
                 <Foxy enabled={activeEvents.includes('foxy')} />
+                <QuestionSwitch
+                    enabled={activeEvents.includes('switch')}
+                    sceneRef={sceneRef}
+                    onState={onState}
+                />
                 <div className="bottom-float bottom-left">
                     {shapes.slice(0, half).map((lit, i) => (
                         <Circle key={i} lit={lit} src={circleSrc} />

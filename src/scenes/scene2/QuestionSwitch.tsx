@@ -1,0 +1,78 @@
+import { useEffect, useEffectEvent, type RefObject } from 'react'
+import type { GameState } from '../../../shared/types.ts'
+import { skipQuestion } from '../../api.ts'
+
+// Turning the switch event on switches the question a random number of times in this range.
+const MIN_SWITCHES = 1
+const MAX_SWITCHES = 3
+// Length of the glitch on each switch, and the pause between switches when there are several.
+const GLITCH_MS = 220
+const FRENZY_GAP_MS = 180
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/**
+ * A short glitch on the whole scene: a slight shake with colour and contrast flicker. An
+ * animation on the element itself, so it doesn't override the scene's CSS animations.
+ */
+function glitch(scene: HTMLElement) {
+    scene.animate(
+        [
+            { translate: '0 0', filter: 'none' },
+            { translate: '-5px 2px', filter: 'hue-rotate(90deg) saturate(2.5)' },
+            { translate: '4px -3px', filter: 'invert(0.12) contrast(1.6)' },
+            { translate: '-3px -1px', filter: 'hue-rotate(-70deg)' },
+            { translate: '0 0', filter: 'none' },
+        ],
+        { duration: GLITCH_MS, easing: 'steps(4, end)' }
+    )
+}
+
+/**
+ * Switches the question `times` times, each with a glitch; several switches come in a frenzy,
+ * FRENZY_GAP_MS apart. The server swaps the question each time, and the new state goes to
+ * `onState`. Stops early if `stopped()` turns true.
+ */
+async function switchQuestions(
+    times: number,
+    scene: HTMLElement,
+    onState: (state: GameState) => void,
+    stopped: () => boolean
+) {
+    for (let i = 0; i < times && !stopped(); i++) {
+        if (i > 0) await sleep(FRENZY_GAP_MS)
+        glitch(scene)
+        const state = await skipQuestion()
+        if (!stopped()) onState(state)
+    }
+}
+
+type QuestionSwitchProps = {
+    enabled: boolean
+    sceneRef: RefObject<HTMLDivElement | null>
+    onState: (state: GameState) => void
+}
+
+/** The switch event: once when turned on, switches the question 1 to 3 times (random). */
+function QuestionSwitch({ enabled, sceneRef, onState }: QuestionSwitchProps) {
+    const run = useEffectEvent((stopped: () => boolean) => {
+        const times = MIN_SWITCHES + Math.floor(Math.random() * (MAX_SWITCHES - MIN_SWITCHES + 1))
+        switchQuestions(times, sceneRef.current!, onState, stopped)
+    })
+
+    useEffect(() => {
+        if (!enabled) return
+        let stopped = false
+        // A timer (not a direct call) so the cleanup cancels it when React's dev mode runs
+        // this effect twice.
+        const timeout = setTimeout(() => run(() => stopped), 0)
+        return () => {
+            stopped = true
+            clearTimeout(timeout)
+        }
+    }, [enabled])
+
+    return null
+}
+
+export default QuestionSwitch

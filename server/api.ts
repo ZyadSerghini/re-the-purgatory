@@ -129,6 +129,13 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
         res.json(view(getSession(req, res, durationMs), durationMs))
     })
 
+    // Swaps the question right away, as the timer would (scene 2's switch event).
+    api.post('/skip', (req, res) => {
+        const session = getSession(req, res, durationMs)
+        if (!isOver(session)) nextQuestion(session)
+        res.json(view(session, durationMs))
+    })
+
     api.post('/answer', express.json(), (req, res) => {
         const session = getSession(req, res, durationMs)
         const { answer } = req.body ?? {}

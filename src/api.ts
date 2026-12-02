@@ -13,6 +13,9 @@ export const fetchState = (): Promise<GameState> => fetch('/api/state').then((re
 
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
+/** Swaps the question right away (scene 2's switch event). */
+export const skipQuestion = () => post('/api/skip', {})
+
 /** Image file names in public/img/popups. */
 export const fetchPopupImages = (): Promise<string[]> =>
     fetch('/api/popups').then((res) => res.json())
