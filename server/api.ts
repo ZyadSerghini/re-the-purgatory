@@ -31,8 +31,10 @@ const SCENES = [
 /** `scene` goes past SCENES.length once the last scene is won. The score is `solved.length`. */
 type Session = { scene: number; solved: number[]; current: number; askedAt: number }
 
-// In memory: all progress resets when the server restarts.
-const sessions = new Map<string, Session>()
+// In memory: all progress resets when the server process restarts. Kept on globalThis so it
+// survives the dev server re-running this file whenever server code (e.g. questions.ts) changes.
+const store = globalThis as typeof globalThis & { purgatorySessions?: Map<string, Session> }
+const sessions = (store.purgatorySessions ??= new Map<string, Session>())
 
 function normalize(text: string) {
     return text
@@ -86,7 +88,10 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
         sessions.set(newSid, session)
         res.cookie('sid', newSid, { httpOnly: true, sameSite: 'strict' })
     }
-    if (!isOver(session) && Date.now() - session.askedAt >= durationMs) {
+    // After questions.ts changed, drop progress on questions that no longer exist.
+    session.solved = session.solved.filter((id) => id < questions.length)
+    const expired = Date.now() - session.askedAt >= durationMs
+    if (!isOver(session) && (expired || !questions[session.current])) {
         nextQuestion(session)
     }
     return session

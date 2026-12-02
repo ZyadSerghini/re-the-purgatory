@@ -9,6 +9,10 @@ const MAX_SWITCHES = 3
 const GLITCH_MS = 220
 const FRENZY_GAP_MS = 180
 
+// Played on every switch: Mixkit's "Glitch static" (Mixkit Free License, no attribution
+// required), trimmed. Loaded once; each switch plays its own copy, so in a frenzy they overlap.
+const glitchSound = new Audio('/sounds/glitch.mp3')
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /**
@@ -42,6 +46,8 @@ async function switchQuestions(
     for (let i = 0; i < times && !stopped(); i++) {
         if (i > 0) await sleep(FRENZY_GAP_MS)
         glitch(scene)
+        const sound = glitchSound.cloneNode() as HTMLAudioElement
+        sound.play().catch(() => {})
         const state = await skipQuestion()
         if (!stopped()) onState(state)
     }

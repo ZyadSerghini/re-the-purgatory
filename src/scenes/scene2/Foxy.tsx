@@ -93,8 +93,10 @@ function Foxy({ enabled }: { enabled: boolean }) {
     const [showing, setShowing] = useState<string | null>(null)
     const soundRef = useRef<HTMLAudioElement | null>(null)
 
+    // Loaded when the event is on, and always on the dev server for the F shortcut below.
+    const load = enabled || import.meta.env.DEV
     useEffect(() => {
-        if (!enabled) return
+        if (!load) return
         let cancelled = false
         Promise.all([fetch(FOXY_GIF).then((res) => res.arrayBuffer()), loadSound()]).then(
             ([buffer, { audio, ms: soundMs }]) => {
@@ -110,7 +112,7 @@ function Foxy({ enabled }: { enabled: boolean }) {
         return () => {
             cancelled = true
         }
-    }, [enabled])
+    }, [load])
 
     /**
      * Plays the jumpscare once: sound and GIF start together (the GIF appears only once the
@@ -136,6 +138,22 @@ function Foxy({ enabled }: { enabled: boolean }) {
         const timeout = setTimeout(onReady, 0)
         return () => clearTimeout(timeout)
     }, [enabled, assets])
+
+    // Dev-only shortcut: F summons Foxy, unless you're typing in a text field (each new question
+    // focuses the answer box); Shift+F works everywhere and doesn't type anything.
+    const onKey = useEffectEvent((e: KeyboardEvent) => {
+        if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.metaKey || e.altKey) return
+        const typing =
+            e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
+        if (typing && !e.shiftKey) return
+        e.preventDefault()
+        jumpscare()
+    })
+    useEffect(() => {
+        if (!import.meta.env.DEV) return
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+    }, [])
 
     // Removes the GIF when the sound ends, or after one loop of the GIF when there's no sound
     // (it loops forever by itself).
