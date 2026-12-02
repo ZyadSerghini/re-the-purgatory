@@ -262,6 +262,11 @@
     pointer-events: none;
 }
 
+/* The middle finger, bigger than the other hands. */
+#scene2 .troll-hand[src$='/middle.png'] {
+    height: calc(var(--flower-size) * 0.9);
+}
+
 #scene2 .troll-hand.left {
     right: calc(50% + var(--flower-size) * 0.3);
 }

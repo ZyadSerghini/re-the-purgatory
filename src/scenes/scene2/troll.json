@@ -1,9 +1,16 @@
 {
     "face": "/img/troll/haha.png",
     "lines": [
-        "Next question in {seconds} seconds. Or maybe not.",
-        "{seconds} seconds of your life, gone.",
-        "Patience. {seconds}... seconds... left."
+        "GET FUCKED FOR {seconds} SECONDS LOSER!!11!!11!111",
+        "NO QUESTION FOR YOU UNTIL {seconds} SECONDS",
+        "Next question in {seconds} seconds.. Or maybe not.",
+        "{seconds} SECONDS OF YOUR LIFE, GONE.",
+        "PATIENCE.. {seconds}.. SECONDS.. LEFT..",
+        "HAVING FUN FUCKER? KEEP WASTING YOUR TIME FOR {seconds} MORE SECONDS",
+        "IT'S SO FUN TO SEE YOU STRUGGLE!!111!1!! {seconds} LEFT",
+        "JUST GIVE UP. YOU WON'T ACHIEVE ANYTHING ANYWAY.",
+        "I'M TIRED OF SEEING YOUR FACE. AND I STILL HAVE TO WATCH IT FOR {seconds} SECONDS.",
+        "I HATE YOU MORE THAN I HATE MYSELF."
     ],
     "hands": [
         { "left": "/img/troll/hands-grab-left.png", "right": "/img/troll/hands-grab-right.png" },
