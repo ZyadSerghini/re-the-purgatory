@@ -5,15 +5,28 @@ import { useRandomStyle } from './randomStyle.ts'
 /**
  * Puts an element at its slot inside one layer per event, so events combine instead of
  * overriding each other's `animation` (events.css):
- * .slot (position around the flower) > .spin (rotate) > the element (shake).
+ * .slot (position around the flower) > .bob (buds' wave) > .spin (rotate) > the element (shake).
+ * All of them sit inside .petals (Scene2.tsx), which the petals event turns.
  */
-function Placed({ slot, children }: { slot: Slot; children: ReactNode }) {
+type PlacedProps = {
+    slot: Slot
+    /** Marks a slot added by an event: a clones copy, a buds flower or the troll text. */
+    extra?: 'clone' | 'bud' | 'troll'
+    children: ReactNode
+}
+
+function Placed({ slot, extra, children }: PlacedProps) {
     // Inherited by every layer below.
     const randomStyle = useRandomStyle()
 
     return (
-        <div className="slot" style={{ ...slotStyle(slot), ...randomStyle }}>
-            <div className="spin">{children}</div>
+        <div
+            className={extra ? `slot ${extra}` : 'slot'}
+            style={{ ...slotStyle(slot), ...randomStyle }}
+        >
+            <div className="bob">
+                <div className="spin">{children}</div>
+            </div>
         </div>
     )
 }

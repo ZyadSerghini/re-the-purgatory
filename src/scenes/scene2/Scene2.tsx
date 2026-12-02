@@ -1,17 +1,17 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import type { GameState, PublicQuestion, QuizState } from '../../../shared/types.ts'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import type { GameState, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
-import { pickSlots } from './slots.ts'
 import { useRandomStyle } from './randomStyle.ts'
-import Input from './Input.tsx'
-import Question from './Question.tsx'
+import Board from './Board.tsx'
 import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
+import { TrollHands, TrollText } from './Troll.tsx'
+import { TROLL_FACE } from './troll.ts'
 import './scene2.css'
 import './events.css'
 
 // The random events currently on, any number at once: `event-<name>` classes from events.css.
-const ACTIVE_EVENTS = ['foxy']
+const ACTIVE_EVENTS = ['troll', 'shake', 'petals']
 
 // How many extra eye flowers the eyes event shows.
 const EYE_COPIES = 4
@@ -20,7 +20,13 @@ const EYE_COPIES = 4
 const eventsParam = import.meta.env.DEV
     ? new URLSearchParams(window.location.search).get('events')
     : null
-const activeEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.split(',')).filter(Boolean)
+const requestedEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.split(',')).filter(
+    Boolean
+)
+// troll and petals don't mix: with troll on, petals is ignored.
+const activeEvents = requestedEvents.includes('troll')
+    ? requestedEvents.filter((name) => name !== 'petals')
+    : requestedEvents
 const eventClasses = activeEvents.map((name) => `event-${name}`)
 
 type Point = { x: number; y: number }
@@ -71,6 +77,8 @@ function Scene2({ state, onState }: Scene2Props) {
         })
     }, [])
 
+    const troll = activeEvents.includes('troll')
+
     const onExpire = useEffectEvent(() => fetchState().then(onState))
 
     // The server owns the clock: ask it for the next question when this one expires.
@@ -93,12 +101,28 @@ function Scene2({ state, onState }: Scene2Props) {
                     alt=""
                 />
             ))}
-            <img id="eye-flower" ref={flowerRef} src="/img/scene2/flowereye.png" alt="" />
-            <Board
-                key={state.question.id}
-                question={state.question}
-                onSubmit={(answer) => submitAnswer(answer).then(onState)}
+            <img
+                id="eye-flower"
+                ref={flowerRef}
+                src={troll ? TROLL_FACE : '/img/scene2/flowereye.png'}
+                alt=""
             />
+            {troll && <TrollHands key={`troll-hands-${state.question.id}`} />}
+            {/* Holds the elements; the petals event turns it like a wheel. Outside Board, so the
+                turning carries on across questions. */}
+            <div className="petals">
+                <Board
+                    key={state.question.id}
+                    question={state.question}
+                    onSubmit={(answer) => submitAnswer(answer).then(onState)}
+                />
+                {troll && (
+                    <TrollText
+                        key={`troll-text-${state.question.id}`}
+                        expiresIn={state.expiresIn}
+                    />
+                )}
+            </div>
             <Popups enabled={activeEvents.includes('popups')} />
             <Foxy enabled={activeEvents.includes('foxy')} />
             <div className="bottom-float bottom-left">
@@ -119,23 +143,6 @@ function Circle({ lit }: { lit: boolean }) {
     const randomStyle = useRandomStyle()
     return (
         <img src="/img/scene2/flower.png" className={lit ? 'lit' : undefined} style={randomStyle} />
-    )
-}
-
-type BoardProps = {
-    question: PublicQuestion
-    onSubmit: (answer: string) => void
-}
-
-/** Remounted per question (see key above): 3 new random slots, empty input. */
-function Board({ question, onSubmit }: BoardProps) {
-    const [[questionSlot, inputSlot, buttonSlot]] = useState(() => pickSlots(3))
-
-    return (
-        <>
-            <Question question={question.question} slot={questionSlot} />
-            <Input inputSlot={inputSlot} buttonSlot={buttonSlot} onSubmit={onSubmit} />
-        </>
     )
 }
 

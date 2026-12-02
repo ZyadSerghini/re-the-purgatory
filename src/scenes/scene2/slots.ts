@@ -24,6 +24,11 @@ export function pickSlots(count: number): Slot[] {
     }
 }
 
+/** The slots not in `used`, in random order. */
+export function freeSlots(used: Slot[]): Slot[] {
+    return slots.filter((slot) => !used.includes(slot)).sort(() => Math.random() - 0.5)
+}
+
 /** The slot's angle, read by .slot in scene2.css to place the element around the flower. */
 export function slotStyle(slot: Slot): CSSProperties {
     return { '--slot-angle': `${slot}deg` } as CSSProperties

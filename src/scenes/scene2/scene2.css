@@ -1,6 +1,17 @@
 /* Question, input and Submit each sit in one of the slots around the flower (slots.ts),
    inside the event layers of Placed.tsx. */
+/* Full-screen layer holding the elements, centered on the flower (the petals event turns it).
+   Clicks go through it to whatever is behind, except on the elements themselves. */
+#scene2 .petals {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
 #scene2 .slot {
+    /* Direction the buds' wave moves along (straight out from the flower); petals overrides it. */
+    --bob-angle: var(--slot-angle);
+    pointer-events: auto;
     position: absolute;
     left: calc(50% + cos(var(--slot-angle)) * var(--ring-radius));
     top: calc(50% + sin(var(--slot-angle)) * var(--ring-radius));
@@ -17,7 +28,7 @@
     margin: 0;
 }
 
-#scene2 #answer-input {
+#scene2 .answer-input {
     width: 20vw;
     height: 1vh;
     padding: 1rem 1.5rem;
@@ -29,7 +40,7 @@
     font-family: inherit;
 }
 
-#scene2 #submit {
+#scene2 .submit {
     background-color: transparent;
     color: white;
     border-top-color: white;
@@ -37,7 +48,7 @@
     font-size: 1.75rem;
 }
 
-#scene2 #question {
+#scene2 .question {
     /* the room beside the ring, minus the circle columns: fits on screen in every slot */
     max-width: calc(50vw - var(--ring-radius) - 6vw);
     font-size: 2.25rem;
@@ -124,4 +135,9 @@
     100% {
         transform: translate(0, 0);
     }
+}
+
+/* Small eye flower added by the buds event (Board.tsx). */
+#scene2 .bud-flower {
+    height: calc(var(--flower-size) * 0.35);
 }

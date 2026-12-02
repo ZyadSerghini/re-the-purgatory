@@ -6,31 +6,56 @@
  */
 
 /* Shake: v1's vibrate pattern, scaled way down. Its own keyframes, so the circles'
-   scene2-vibrate (scene2.css) stays independent. */
-#scene2.event-shake .element {
-    animation: scene2-event-shake 400ms steps(2, end) infinite;
+   scene2-vibrate (scene2.css) stays independent. The keyframes move --shake-x / --shake-y,
+   and each shaking layer turns them into whichever property it has free. */
+@property --shake-x {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --shake-y {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+#scene2 {
+    --shake: scene2-event-shake 400ms steps(2, end) infinite;
+}
+
+#scene2.event-shake .element,
+#scene2.event-shake .troll-hand {
+    animation: var(--shake);
     /* random start per element (--phase from randomStyle.ts) */
     animation-delay: calc(var(--phase, 0) * -400ms);
+    transform: translate(var(--shake-x), var(--shake-y));
 }
 
 @keyframes scene2-event-shake {
     0% {
-        transform: translate(0, 0);
+        --shake-x: 0px;
+        --shake-y: 0px;
     }
     20% {
-        transform: translate(-0.6px, 0.6px);
+        --shake-x: -1.5px;
+        --shake-y: 1.5px;
     }
     40% {
-        transform: translate(0.6px, -0.3px);
+        --shake-x: 1.5px;
+        --shake-y: -0.75px;
     }
     60% {
-        transform: translate(-0.5px, 0.5px);
+        --shake-x: -1.25px;
+        --shake-y: 1.25px;
     }
     80% {
-        transform: translate(0.4px, -0.6px);
+        --shake-x: 1px;
+        --shake-y: -1.5px;
     }
     100% {
-        transform: translate(0, 0);
+        --shake-x: 0px;
+        --shake-y: 0px;
     }
 }
 
@@ -122,4 +147,125 @@
     object-fit: cover;
     z-index: 20;
     pointer-events: none;
+}
+
+/* Petals: the elements turn around the flower together like petals on a wheel: each moves on
+   a true circle and turns with it, staying pointed straight out. */
+#scene2 {
+    /* Settings: time for one full turn (lower = faster), and the direction
+       (normal = clockwise, reverse = anticlockwise). */
+    --petals-turn-time: 20s;
+    --petals-direction: normal;
+    --petals: scene2-event-petals var(--petals-turn-time) linear infinite var(--petals-direction);
+}
+
+#scene2.event-petals .petals {
+    animation: var(--petals);
+}
+
+/* Each element points straight out from the flower like a petal: pinned by its inner end
+   (left middle) at its spot on the ring, then turned to its slot's angle. */
+#scene2.event-petals .slot {
+    /* already turned to point outward, so the buds' wave moves along its own x axis */
+    --bob-angle: 0deg;
+    translate: 0 -50%;
+    rotate: var(--slot-angle);
+    transform-origin: 0 50%;
+}
+
+@keyframes scene2-event-petals {
+    to {
+        rotate: 360deg;
+    }
+}
+
+/* Shake + petals: the elements are the flower's petals, so the flower and the whole wheel of
+   elements shake together, same moves at the same time, no random start. Shaking the wheel
+   (with translate, applied in screen directions) instead of each turned element keeps every
+   element moving the same way as the flower. */
+#scene2.event-shake.event-petals .element {
+    animation: none;
+    transform: none;
+}
+
+#scene2.event-shake.event-petals .petals {
+    animation: var(--petals), var(--shake);
+    translate: var(--shake-x) var(--shake-y);
+}
+
+#scene2.event-shake.event-petals #eye-flower {
+    animation: var(--shake);
+    transform: translate(var(--shake-x), var(--shake-y));
+}
+
+/* Clones: copies of random elements fill the spots the originals left empty (Board.tsx).
+   Always rendered, shown only by this class. */
+#scene2 .clone {
+    display: none;
+}
+
+#scene2.event-clones .clone {
+    display: block;
+}
+
+/* Buds: small eye flowers in the spots the originals left empty (Board.tsx). Always rendered,
+   shown only by this class. Each bobs out from its spot and back along its petal direction,
+   out of step with the others (--phase). They take part in shake, rotate and petals like the
+   elements. */
+@property --bud-wave {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+#scene2 {
+    /* Settings: how far the buds move out, and how long one way takes. */
+    --bud-wave-distance: 3vh;
+    --bud-wave-time: 1.2s;
+}
+
+#scene2 .bud {
+    display: none;
+    pointer-events: none;
+}
+
+#scene2.event-buds .bud {
+    display: block;
+}
+
+#scene2.event-buds .bud .bob {
+    animation: scene2-bud-wave var(--bud-wave-time) ease-in-out infinite alternate;
+    animation-delay: calc(var(--phase, 0) * -2 * var(--bud-wave-time));
+    translate: calc(cos(var(--bob-angle)) * var(--bud-wave))
+        calc(sin(var(--bob-angle)) * var(--bud-wave));
+}
+
+@keyframes scene2-bud-wave {
+    to {
+        --bud-wave: var(--bud-wave-distance);
+    }
+}
+
+/* Troll: the question, input, Submit and clones disappear; the countdown text (Troll.tsx)
+   and the buds stay. The face and hands come from troll.json. The hands shake on their own
+   (random --phase, rule at the top of this file), never in step with the face, and don't turn
+   with the petals. */
+#scene2.event-troll .slot:not(.bud):not(.troll) {
+    display: none;
+}
+
+#scene2 .troll-hand {
+    position: absolute;
+    top: calc(50% + var(--flower-size) * 0.1);
+    height: calc(var(--flower-size) * 0.6);
+    z-index: -1;
+    pointer-events: none;
+}
+
+#scene2 .troll-hand.left {
+    right: calc(50% + var(--flower-size) * 0.3);
+}
+
+#scene2 .troll-hand.right {
+    left: calc(50% + var(--flower-size) * 0.3);
 }

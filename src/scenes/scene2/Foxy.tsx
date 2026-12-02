@@ -9,13 +9,15 @@ const FOXY_SOUND = '/sounds/foxy.mp3'
 // 20ms, so past that point it can't get faster.
 const FOXY_SPEED = 1.5
 
-// While the GIF is on screen, the whole scene jitters by up to this many px every 50ms.
+// While the GIF is on screen, the whole scene jitters by up to SHAKE_PX, to a new spot every
+// SHAKE_STEP_MS (lower = faster).
 const SHAKE_PX = 6
+const SHAKE_STEP_MS = 25
 
 /** Random jitter keyframes lasting `durationMs`, ending back in place. */
 function shakeKeyframes(durationMs: number) {
     const jitter = () => `${Math.round((Math.random() * 2 - 1) * SHAKE_PX)}px`
-    const steps = Math.max(2, Math.round(durationMs / 50))
+    const steps = Math.max(2, Math.round(durationMs / SHAKE_STEP_MS))
     return [
         ...Array.from({ length: steps }, () => ({ translate: `${jitter()} ${jitter()}` })),
         { translate: '0 0' },
