@@ -1,0 +1,237 @@
+<!doctype html>
+<!-- Dev-only: Submit button candidates for scene 2, on every background. The dev server serves it
+     at /dev/button-preview.html; the production build leaves it out (it only bundles index.html).
+     Scene 2 uses 2 + 4's glowing text + 1's hover fill, with a stronger hover glow (scene2.css).
+     7 and 8 are newer candidates, not in the scene. -->
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Submit button candidates</title>
+        <style>
+            body {
+                margin: 0;
+                background: #111;
+                font-family: papyrus;
+                color: white;
+            }
+            h1 {
+                margin: 0;
+                padding: 1.2rem 2rem;
+                font-size: 1.3rem;
+            }
+            .legend {
+                display: grid;
+                grid-template-columns: 16rem repeat(8, 1fr);
+                gap: 1rem;
+                padding: 0 2rem 0.6rem;
+                font-size: 0.95rem;
+                text-align: center;
+            }
+            /* One row per background, with that background's colours (as in scene2.css). */
+            .row {
+                display: grid;
+                grid-template-columns: 16rem repeat(8, 1fr);
+                gap: 1rem;
+                align-items: center;
+                justify-items: center;
+                padding: 2.2rem 2rem;
+                /* Tiled at their own size, as in the scene. */
+                --halo: transparent;
+            }
+            .bg4 {
+                background-image: url(/img/backgrounds/bg4.jpg);
+                --bezel: #b3123c;
+                --text: #ffb3c1;
+            }
+            .bg1 {
+                background-image: url(/img/backgrounds/bg1.gif);
+                --bezel: #e4cb61;
+                --text: #ffe08a;
+                --halo: rgb(60, 38, 0);
+            }
+            .bg2 {
+                background-image: url(/img/backgrounds/bg2.gif);
+                --bezel: #addaf6;
+                --text: #bdf3ff;
+                --halo: rgb(12, 38, 75);
+            }
+            .bg3 {
+                background-image: url(/img/backgrounds/bg3.gif);
+                --bezel: #e0adbb;
+                --text: #ffc2e2;
+                --halo: rgb(80, 15, 45);
+            }
+            /* The answer input, as in scene 2 (left untouched by the background). */
+            input {
+                width: 13rem;
+                height: 1vh;
+                padding: 1rem 1.5rem;
+                border: 2px solid white;
+                border-radius: 5vw;
+                background: transparent;
+                color: white;
+                font: inherit;
+                font-size: 1.1rem;
+            }
+            input::placeholder {
+                color: rgba(255, 255, 255, 0.7);
+            }
+            button {
+                font-family: inherit;
+                cursor: pointer;
+                transition:
+                    background-color 0.3s,
+                    box-shadow 0.3s,
+                    color 0.3s,
+                    text-shadow 0.3s;
+            }
+            /* Shared by every candidate: the input's pill shape and outline width. */
+            .pill {
+                padding: 0.55rem 1.8rem;
+                border: 2px solid var(--bezel);
+                border-radius: 5vw;
+                background: transparent;
+                color: var(--text);
+                font-size: 1.3rem;
+            }
+            /* Halo around the outline and text on light backgrounds (transparent on red). */
+            .halo {
+                box-shadow:
+                    0 0 0 1px var(--halo),
+                    0 0 8px var(--halo),
+                    inset 0 0 0 1px var(--halo),
+                    inset 0 0 8px var(--halo);
+                text-shadow:
+                    0 0 1px var(--halo),
+                    0 0 2px var(--halo),
+                    0 0 4px var(--halo),
+                    0 0 8px var(--halo);
+            }
+
+            /* 1. The input's twin: same pill, same size, plain text */
+            .b1 {
+                padding: 0.75rem 1.6rem;
+            }
+            .b1:hover {
+                background-color: color-mix(in srgb, var(--bezel) 18%, transparent);
+            }
+
+            /* 2. Twin with the input's focus glow on hover */
+            .b2:hover {
+                box-shadow:
+                    0 0 0 1px var(--halo),
+                    0 0 14px var(--bezel),
+                    inset 0 0 0 1px var(--halo),
+                    inset 0 0 8px var(--halo);
+            }
+
+            /* 3. Faint tinted glass inside the pill */
+            .b3 {
+                background-color: color-mix(in srgb, var(--bezel) 22%, transparent);
+                backdrop-filter: blur(3px);
+            }
+            .b3:hover {
+                background-color: color-mix(in srgb, var(--bezel) 40%, transparent);
+            }
+
+            /* 4. Glowing text, like the current one, in the pill */
+            .b4 {
+                box-shadow:
+                    0 0 0 1px var(--halo),
+                    0 0 8px var(--halo),
+                    inset 0 0 0 1px var(--halo),
+                    inset 0 0 8px var(--halo);
+                text-shadow:
+                    0 0 1px var(--halo),
+                    0 0 2px var(--halo),
+                    0 0 4px var(--halo),
+                    0 0 8px var(--halo),
+                    0 0 5px color-mix(in srgb, var(--text) 90%, transparent),
+                    0 0 14px color-mix(in srgb, var(--text) 45%, transparent);
+            }
+            .b4:hover {
+                color: color-mix(in srgb, var(--text) 40%, white);
+            }
+
+            /* 5. Fills with the colour on hover, text flips */
+            .b5:hover {
+                background-color: var(--bezel);
+                color: color-mix(in srgb, var(--bezel) 25%, black);
+                text-shadow: none;
+            }
+
+            /* 6. A small round pill: just an arrow, like an input's send button */
+            .b6 {
+                padding: 0.45rem 1.2rem;
+                font-size: 1.4rem;
+                letter-spacing: 0;
+            }
+            .b6:hover {
+                background-color: color-mix(in srgb, var(--bezel) 25%, transparent);
+            }
+
+            /* 7 and 8. Daisy pill: the eye flower tucked loose at the left end, a bit bigger than
+               the pill and over its outline, with spaced-out glowing text. 7 is see-through; 8 has
+               a faint smoky fill. Colours and halo follow the background, like 2 and 4. */
+            .daisy {
+                position: relative;
+                padding: 0.55rem 1.8rem 0.55rem 3.4rem;
+                letter-spacing: 0.25em;
+                text-shadow:
+                    0 0 1px var(--halo),
+                    0 0 2px var(--halo),
+                    0 0 4px var(--halo),
+                    0 0 8px var(--halo),
+                    0 0 5px color-mix(in srgb, var(--text) 90%, transparent),
+                    0 0 14px color-mix(in srgb, var(--text) 45%, transparent);
+            }
+            .daisy img {
+                position: absolute;
+                left: -0.9rem;
+                top: 50%;
+                width: 3.6rem;
+                translate: 0 -50%;
+                filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+                pointer-events: none;
+            }
+            .daisy:hover {
+                background-color: color-mix(in srgb, var(--bezel) 18%, transparent);
+                box-shadow:
+                    0 0 0 1px var(--halo),
+                    0 0 14px 4px var(--bezel),
+                    0 0 40px 12px color-mix(in srgb, var(--bezel) 75%, transparent),
+                    inset 0 0 0 1px var(--halo),
+                    inset 0 0 16px color-mix(in srgb, var(--bezel) 80%, transparent);
+                color: color-mix(in srgb, var(--text) 40%, white);
+            }
+            .b8 {
+                background-color: rgba(10, 5, 8, 0.35);
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Submit candidates in the input's style, on every background: hover them, then tell me the number.</h1>
+        <div class="legend">
+            <span>input</span><span>1. Input's twin</span><span>2. Twin + glow on hover</span><span>3. Tinted glass</span><span>4. Glowing text</span><span>5. Fills on hover</span><span>6. Arrow only</span><span>7. Daisy, see-through</span><span>8. Daisy, smoky fill</span>
+        </div>
+        <div class="row bg4"></div>
+        <div class="row bg1"></div>
+        <div class="row bg2"></div>
+        <div class="row bg3"></div>
+        <script>
+            // The same input and six buttons in every row.
+            const cells =
+                '<input placeholder="Type your answer..." />' +
+                '<button class="pill halo b1">submit</button>' +
+                '<button class="pill halo b2">submit</button>' +
+                '<button class="pill halo b3">submit</button>' +
+                '<button class="pill b4">submit</button>' +
+                '<button class="pill halo b5">submit</button>' +
+                '<button class="pill halo b6">➜</button>' +
+                '<button class="pill halo daisy b7"><img src="/img/scene2/flowereye.png" alt="" />submit</button>' +
+                '<button class="pill halo daisy b8"><img src="/img/scene2/flowereye.png" alt="" />submit</button>'
+            for (const row of document.querySelectorAll('.row')) row.innerHTML = cells
+        </script>
+    </body>
+</html>

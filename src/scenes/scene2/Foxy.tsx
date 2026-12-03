@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { fireOnce } from './fireOnce.ts'
 
-const FOXY_GIF = '/img/scene2/foxy.gif'
+const FOXY_GIF = '/img/jumpscares/foxy.gif'
 // In public/sounds/. Plays at its own speed; the GIF freezes on its last frame until the
 // sound ends. If the file is missing, the jumpscare is silent and doesn't freeze.
 const FOXY_SOUND = '/sounds/foxy.mp3'
@@ -87,7 +88,13 @@ function loadSound() {
 /** The retimed GIF, its length in ms, and whether the sound loaded. */
 type Assets = { blob: Blob; duration: number; withSound: boolean }
 
-function Foxy({ enabled }: { enabled: boolean }) {
+type FoxyProps = {
+    enabled: boolean
+    /** Goes up each time the mod menu fires the event: one jumpscare per press. */
+    trigger: number
+}
+
+function Foxy({ enabled, trigger }: FoxyProps) {
     const [assets, setAssets] = useState<Assets | null>(null)
     // Object URL of the GIF on screen, or null.
     const [showing, setShowing] = useState<string | null>(null)
@@ -138,6 +145,9 @@ function Foxy({ enabled }: { enabled: boolean }) {
         const timeout = setTimeout(onReady, 0)
         return () => clearTimeout(timeout)
     }, [enabled, assets])
+
+    // Once per press in the mod menu.
+    useEffect(() => fireOnce(trigger > 0, () => onReady()), [trigger])
 
     // Dev-only shortcut: F summons Foxy, unless you're typing in a text field (each new question
     // focuses the answer box); Shift+F works everywhere and doesn't type anything.

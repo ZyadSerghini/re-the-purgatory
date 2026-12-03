@@ -1,10 +1,11 @@
-import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { GameState, QuizState } from '../../../shared/types.ts'
 import { fetchState, submitAnswer } from '../../api.ts'
 import { useRandomStyle } from './randomStyle.ts'
 import Board from './Board.tsx'
 import Popups from './Popups.tsx'
 import Foxy from './Foxy.tsx'
+import Jumpscare from './Jumpscare.tsx'
 import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import Reverse from './Reverse.tsx'
@@ -66,6 +67,10 @@ function Scene2({ state, onState }: Scene2Props) {
 
     const sceneRef = useRef<HTMLDivElement>(null)
     const flowerRef = useRef<HTMLImageElement>(null)
+    // How many times the mod menu fired each one-shot event (events.json `oneShot`).
+    const [fired, setFired] = useState<Record<string, number>>({})
+    const fire = (name: string) =>
+        setFired((counts) => ({ ...counts, [name]: (counts[name] ?? 0) + 1 }))
     const copyRefs = useRef<(HTMLImageElement | null)[]>([])
 
     // Places the eyes event's copies once, measured against the real screen and flower size.
@@ -148,12 +153,17 @@ function Scene2({ state, onState }: Scene2Props) {
                         />
                     )}
                 </div>
-                <Popups enabled={activeEvents.includes('popups')} />
-                <Foxy enabled={activeEvents.includes('foxy')} />
-                <Flash enabled={activeEvents.includes('flash')} />
+                <Popups enabled={activeEvents.includes('popups')} trigger={fired.popups ?? 0} />
+                <Foxy enabled={activeEvents.includes('foxy')} trigger={fired.foxy ?? 0} />
+                <Jumpscare
+                    enabled={activeEvents.includes('jumpscare')}
+                    trigger={fired.jumpscare ?? 0}
+                />
+                <Flash enabled={activeEvents.includes('flash')} trigger={fired.flash ?? 0} />
                 <Reverse enabled={activeEvents.includes('reverse')} sceneRef={sceneRef} />
                 <QuestionSwitch
                     enabled={activeEvents.includes('switch')}
+                    trigger={fired.switch ?? 0}
                     sceneRef={sceneRef}
                     onState={onState}
                 />
@@ -172,7 +182,7 @@ function Scene2({ state, onState }: Scene2Props) {
             <Cursor />
             {ModMenu && (
                 <Suspense>
-                    <ModMenu />
+                    <ModMenu onFire={fire} />
                 </Suspense>
             )}
         </>

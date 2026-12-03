@@ -16,12 +16,14 @@ const urlOverride = new URLSearchParams(window.location.search).has('events')
 
 /**
  * Dev-only mod menu (loaded only by the dev server, see modMenu.ts): for each event, a switch to
- * turn it on, and the events it can overlap with as chips to toggle. Overlap rules are mutual.
- * Every change is saved to events.json. The rules are fetched from the dev server rather than
- * imported, so saving doesn't make the dev server rebuild the menu (see overlap.ts).
+ * turn it on (or, for the one-shot events, a button that fires it right away through `onFire`),
+ * and the events it can overlap with as chips to toggle. Overlap rules are mutual. Every change
+ * is saved to events.json. The rules are fetched from the dev server rather than imported, so
+ * saving doesn't make the dev server rebuild the menu (see overlap.ts).
  */
-function EventRulesPanel() {
+function EventRulesPanel({ onFire }: { onFire: (name: string) => void }) {
     const [descriptions, setDescriptions] = useState<Record<string, string> | null>(null)
+    const [oneShot, setOneShot] = useState<string[]>([])
     const [active, setActive] = useState<string[]>([])
     const [incompatible, setIncompatible] = useState<Pair[]>([])
     const [ui, setUi] = useState(loadUi)
@@ -29,6 +31,7 @@ function EventRulesPanel() {
     useEffect(() => {
         fetchEventRules().then((rules) => {
             setDescriptions(rules.events)
+            setOneShot(rules.oneShot)
             setActive(rules.active)
             setIncompatible(rules.incompatible)
         })
@@ -106,8 +109,8 @@ function EventRulesPanel() {
                 ▾ Mod menu
             </button>
             <p className="event-rules-hint">
-                Switch: event on or off. Chips: green can run at the same time, red can't (the one
-                turned on first wins).
+                Switch: event on or off. ▶: fires a one-shot event now. Chips: green can run at the
+                same time, red can't (the one turned on first wins).
             </p>
             <button
                 type="button"
@@ -127,21 +130,35 @@ function EventRulesPanel() {
                 const allowed = others.filter((b) => canOverlap(incompatible, a, b))
                 const open = ui.rows.includes(a)
                 const on = active.includes(a)
-                // Active events it can't run with: they lock its switch while it's off.
+                // Active events it can't run with: they lock its switch while it's off, and its
+                // fire button.
                 const conflicts = active.filter((b) => b !== a && !canOverlap(incompatible, a, b))
                 const locked = !on && conflicts.length > 0
+                const fires = oneShot.includes(a)
                 return (
                     <section key={a} className="event-rules-row">
                         <div className="event-rules-row-top">
-                            <button
-                                type="button"
-                                role="switch"
-                                aria-checked={on}
-                                aria-label={`Turn ${a} ${on ? 'off' : 'on'}`}
-                                className={on ? 'switch on' : 'switch'}
-                                disabled={locked}
-                                onClick={() => switchEvent(a)}
-                            />
+                            {fires ? (
+                                <button
+                                    type="button"
+                                    aria-label={`Fire ${a}`}
+                                    className="fire"
+                                    disabled={locked}
+                                    onClick={() => onFire(a)}
+                                >
+                                    ▶
+                                </button>
+                            ) : (
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={on}
+                                    aria-label={`Turn ${a} ${on ? 'off' : 'on'}`}
+                                    className={on ? 'switch on' : 'switch'}
+                                    disabled={locked}
+                                    onClick={() => switchEvent(a)}
+                                />
+                            )}
                             <button
                                 type="button"
                                 className="event-rules-row-header"

@@ -9,16 +9,19 @@
 }
 
 #scene2 .slot {
+    /* Where it is around the flower: its slot, moved along the ring while the orbit event
+       turns --orbit-angle (events.css). */
+    --angle: calc(var(--slot-angle) + var(--orbit-angle));
     /* Direction the buds' wave moves along (straight out from the flower); petals overrides it. */
-    --bob-angle: var(--slot-angle);
+    --bob-angle: var(--angle);
     pointer-events: auto;
     position: absolute;
-    left: calc(50% + cos(var(--slot-angle)) * var(--ring-radius));
-    top: calc(50% + sin(var(--slot-angle)) * var(--ring-radius));
+    left: calc(50% + cos(var(--angle)) * var(--ring-radius));
+    top: calc(50% + sin(var(--angle)) * var(--ring-radius));
     /* Pinned by the edge or corner facing the flower, so it never covers it:
-       right of the flower → left edge, diagonals → corners. */
-    translate: calc(-50% + 50% * clamp(-1, 1.42 * cos(var(--slot-angle)), 1))
-        calc(-50% + 50% * clamp(-1, 1.42 * sin(var(--slot-angle)), 1));
+       right of the flower → left edge, diagonals → corners, and in between as it orbits. */
+    translate: calc(-50% + 50% * clamp(-1, 1.42 * cos(var(--angle)), 1))
+        calc(-50% + 50% * clamp(-1, 1.42 * sin(var(--angle)), 1));
     /* its own width: otherwise slots near the right edge would squeeze the text */
     width: max-content;
 }
@@ -28,31 +31,330 @@
     margin: 0;
 }
 
-#scene2 .answer-input {
-    width: 20vw;
-    height: 1vh;
-    padding: 1rem 1.5rem;
-    border: 2px solid white;
+/* The answer input and Submit share one look: a see-through pill with an outline and glowing
+   text in the background's colours (below); on light backgrounds a dark halo (--submit-halo)
+   outlines the pill and the text. Submit on hover, and the input while typing in it, fill with
+   a tint of the colour and glow. No transform or animation here: the events move the elements
+   with those (Placed.tsx). */
+#scene2 .answer-input,
+#scene2 .submit {
+    border: 2px solid var(--submit-bezel);
     border-radius: 5vw;
     background-color: transparent;
-    color: white;
-    font-size: 2.8vh;
+    box-shadow:
+        0 0 0 1px var(--submit-halo, transparent),
+        0 0 8px var(--submit-halo, transparent),
+        inset 0 0 0 1px var(--submit-halo, transparent),
+        inset 0 0 8px var(--submit-halo, transparent);
+    color: var(--submit-text);
     font-family: inherit;
+    text-shadow: var(--glowing-text);
+    transition:
+        background-color 0.3s ease,
+        box-shadow 0.3s ease,
+        color 0.3s ease,
+        text-shadow 0.3s ease;
 }
 
+#scene2 .answer-input:focus,
+#scene2 .submit:hover,
+#scene2 .submit:focus-visible {
+    border-color: var(--submit-bezel);
+    outline: none;
+    background-color: color-mix(in srgb, var(--submit-bezel) 18%, transparent);
+    box-shadow:
+        0 0 0 1px var(--submit-halo, transparent),
+        0 0 8px var(--submit-halo, transparent),
+        0 0 14px 4px var(--submit-bezel),
+        0 0 40px 12px color-mix(in srgb, var(--submit-bezel) 75%, transparent),
+        inset 0 0 0 1px var(--submit-halo, transparent),
+        inset 0 0 8px var(--submit-halo, transparent),
+        inset 0 0 16px color-mix(in srgb, var(--submit-bezel) 80%, transparent);
+    color: color-mix(in srgb, var(--submit-text) 40%, white);
+    text-shadow:
+        0 0 1px var(--submit-halo, transparent),
+        0 0 2px var(--submit-halo, transparent),
+        0 0 4px var(--submit-halo, transparent),
+        0 0 8px var(--submit-halo, transparent),
+        0 0 12px var(--submit-text),
+        0 0 24px var(--submit-text),
+        0 0 36px color-mix(in srgb, var(--submit-text) 70%, transparent);
+}
+
+/* The input's own glow while typing: smaller than Submit's hover glow. */
+#scene2 .answer-input:focus {
+    box-shadow:
+        0 0 0 1px var(--submit-halo, transparent),
+        0 0 8px var(--submit-halo, transparent),
+        0 0 8px 1px var(--submit-bezel),
+        inset 0 0 0 1px var(--submit-halo, transparent),
+        inset 0 0 8px var(--submit-halo, transparent),
+        inset 0 0 10px color-mix(in srgb, var(--submit-bezel) 60%, transparent);
+    text-shadow:
+        0 0 1px var(--submit-halo, transparent),
+        0 0 2px var(--submit-halo, transparent),
+        0 0 4px var(--submit-halo, transparent),
+        0 0 8px var(--submit-halo, transparent),
+        0 0 6px var(--submit-text),
+        0 0 14px color-mix(in srgb, var(--submit-text) 60%, transparent);
+}
+
+/* The input with its eye flower tucked at the right end, like Submit's on the left. */
+#scene2 .answer-field {
+    position: relative;
+}
+
+#scene2 .input-flower {
+    position: absolute;
+    right: -1.2rem;
+    top: 50%;
+    width: 4.2rem;
+    translate: 0 -50%;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    pointer-events: none;
+}
+
+#scene2 .answer-input {
+    display: block;
+    width: 14vw;
+    height: 1vh;
+    /* Room on the right for the flower. */
+    padding: 1rem 3.2rem 1rem 1.5rem;
+    font-size: 2.8vh;
+    caret-color: var(--submit-text);
+}
+
+/* Same colour as Submit's text: a faded one let the dark halo turn it muddy. */
+#scene2 .answer-input::placeholder {
+    color: var(--submit-text);
+}
+
+/* Submit: the eye flower tucked at its left end and spaced-out letters. (Candidate 7 in
+   dev/button-preview.html.) */
 #scene2 .submit {
-    background-color: transparent;
-    color: white;
-    border-top-color: white;
-    border-left-color: white;
-    font-size: 1.75rem;
+    position: relative;
+    /* Room on the left for the flower. */
+    padding: 0.4em 1.4em 0.4em 2.6em;
+    font-size: 1.5rem;
+    letter-spacing: 0.25em;
+    text-transform: lowercase;
 }
 
+/* Loose at the left end, a bit bigger than the pill and over its outline. */
+#scene2 .submit-flower {
+    position: absolute;
+    left: -0.7em;
+    top: 50%;
+    width: 2.8em;
+    translate: 0 -50%;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    pointer-events: none;
+}
+
+#scene2 .submit:active {
+    background-color: color-mix(in srgb, var(--submit-bezel) 35%, transparent);
+}
+
+/* The input's and Submit's colours (--submit-*) for each background in public/img/backgrounds,
+   picked by hand. The switch event sets data-background (QuestionSwitch.tsx); without it, or for
+   a background not listed here, the defaults (in #scene2 below) match the starting red velvet. */
+/* Light backgrounds also get a dark halo (--submit-halo) around the outline and the text, in a
+   dark shade of their tone, so the light colours stand out. */
+#scene2[data-background='bg1.gif'] {
+    /* gold glitter */
+    --submit-bezel: #e4cb61;
+    --submit-text: #ffe08a;
+    --submit-halo: rgb(60, 38, 0);
+}
+
+#scene2[data-background='bg2.gif'] {
+    /* pale blue */
+    --submit-bezel: #addaf6;
+    --submit-text: #bdf3ff;
+    --submit-halo: rgb(12, 38, 75);
+}
+
+#scene2[data-background='bg3.gif'] {
+    /* peach with pink bunnies */
+    --submit-bezel: #e0adbb;
+    --submit-text: #ffc2e2;
+    --submit-halo: rgb(80, 15, 45);
+}
+
+#scene2[data-background='bg5.gif'] {
+    /* dark red */
+    --submit-bezel: #ff4d5e;
+    --submit-text: #ffc2c8;
+}
+
+#scene2[data-background='bg6.gif'] {
+    /* pale pink speckles */
+    --submit-bezel: #f4b6e2;
+    --submit-text: #ffd6f2;
+    --submit-halo: rgb(90, 20, 70);
+}
+
+#scene2[data-background='bg7.gif'] {
+    /* purple dot grid */
+    --submit-bezel: #c45cff;
+    --submit-text: #f0c8ff;
+}
+
+#scene2[data-background='bg8.gif'] {
+    /* periwinkle swirls */
+    --submit-bezel: #c9c4ff;
+    --submit-text: #ece9ff;
+    --submit-halo: rgb(35, 25, 110);
+}
+
+#scene2[data-background='bg9.gif'] {
+    /* navy diamonds with sparkles */
+    --submit-bezel: #7fa8ff;
+    --submit-text: #d6e4ff;
+}
+
+#scene2[data-background='bg10.gif'] {
+    /* pink glitter */
+    --submit-bezel: #ffc2e3;
+    --submit-text: #ffe0f1;
+    --submit-halo: rgb(90, 20, 60);
+}
+
+#scene2[data-background='bg11.gif'] {
+    /* lilac silk with sparkles */
+    --submit-bezel: #e2cdf0;
+    --submit-text: #f5eaff;
+    --submit-halo: rgb(55, 25, 80);
+}
+
+#scene2[data-background='bg12.gif'] {
+    /* blue with bubbles */
+    --submit-bezel: #bfe2ff;
+    --submit-text: #e6f4ff;
+    --submit-halo: rgb(10, 30, 90);
+}
+
+#scene2[data-background='bg13.gif'] {
+    /* icy white and blue */
+    --submit-bezel: #b6d7f5;
+    --submit-text: #dcefff;
+    --submit-halo: rgb(15, 45, 90);
+}
+
+#scene2[data-background='bg14.gif'] {
+    /* colourful hearts on white */
+    --submit-bezel: #f7a8cf;
+    --submit-text: #ffd0e6;
+    --submit-halo: rgb(110, 20, 70);
+}
+
+#scene2[data-background='bg15.gif'] {
+    /* dark plum with hanging hearts */
+    --submit-bezel: #e05cc8;
+    --submit-text: #ffc4f0;
+}
+
+#scene2[data-background='bg16.gif'] {
+    /* dark green */
+    --submit-bezel: #6fd352;
+    --submit-text: #d4ffc4;
+}
+
+#scene2[data-background='bg17.gif'] {
+    /* lightning on black */
+    --submit-bezel: #8c94ff;
+    --submit-text: #dfe2ff;
+}
+
+#scene2[data-background='bg18.gif'] {
+    /* dark green with a star */
+    --submit-bezel: #d8d3a8;
+    --submit-text: #f5f2d8;
+}
+
+#scene2[data-background='bg19.gif'] {
+    /* pastel sky with hearts and moons */
+    --submit-bezel: #b6d3f5;
+    --submit-text: #dcecff;
+    --submit-halo: rgb(25, 50, 110);
+}
+
+#scene2[data-background='bg20.gif'] {
+    /* night sky with stars */
+    --submit-bezel: #a9c3ff;
+    --submit-text: #e8efff;
+}
+
+#scene2[data-background='bg21.gif'] {
+    /* black static */
+    --submit-bezel: #cfcfcf;
+    --submit-text: #ffffff;
+}
+
+#scene2[data-background='bg22.jpg'] {
+    /* pink marble */
+    --submit-bezel: #f2b5ef;
+    --submit-text: #ffdcfd;
+    --submit-halo: rgb(95, 20, 90);
+}
+
+#scene2[data-background='bg23.gif'] {
+    /* purple web on black */
+    --submit-bezel: #9b5cff;
+    --submit-text: #e2ccff;
+}
+
+#scene2[data-background='bg24.webp'] {
+    /* grey rain on black */
+    --submit-bezel: #bdbdbd;
+    --submit-text: #f0f0f0;
+}
+
+#scene2[data-background='bg25.gif'] {
+    /* red chevrons on black */
+    --submit-bezel: #ff3030;
+    --submit-text: #ffc0c0;
+}
+
+#scene2[data-background='bg26.gif'] {
+    /* red neon lines */
+    --submit-bezel: #ff3b3b;
+    --submit-text: #ffd0d0;
+}
+
+#scene2[data-background='bg27.gif'] {
+    /* dark red sparkle tiles */
+    --submit-bezel: #e0897a;
+    --submit-text: #ffd9cf;
+}
+
+#scene2[data-background='bg28.webp'] {
+    /* aqua water */
+    --submit-bezel: #9fe3ec;
+    --submit-text: #d6fbff;
+    --submit-halo: rgb(5, 60, 75);
+}
+
+#scene2[data-background='bg29.gif'] {
+    /* red roses on black with sparkles */
+    --submit-bezel: #e8564a;
+    --submit-text: #ffd0c8;
+}
+
+#scene2[data-background='bg30.gif'] {
+    /* red tulips with dark green leaves (green, so it doesn't blend into the flowers) */
+    --submit-bezel: #7fc48a;
+    --submit-text: #d8f5dc;
+}
+
+/* In the input's and Submit's colours, glowing like their text (--glowing-text). */
 #scene2 .question {
     /* the room beside the ring, minus the circle columns: fits on screen in every slot */
     max-width: calc(50vw - var(--ring-radius) - 6vw);
     font-size: 2.25rem;
     text-align: center;
+    color: var(--submit-text);
+    text-shadow: var(--glowing-text);
 }
 
 #scene2 {
@@ -61,6 +363,17 @@
     --ring-radius: calc(var(--flower-size) / 2 + 3vh);
     font-family: papyrus;
     background-image: url(/img/backgrounds/bg4.jpg);
+    /* The input's and Submit's colours on this background (red velvet); others above. */
+    --submit-bezel: #b3123c;
+    --submit-text: #ffb3c1;
+    /* Glowing text in those colours (input, Submit and question): the dark halo first (on
+       light backgrounds only), then the glow. Set here so it picks up each background's
+       colours. */
+    --glowing-text:
+        0 0 1px var(--submit-halo, transparent), 0 0 2px var(--submit-halo, transparent),
+        0 0 4px var(--submit-halo, transparent), 0 0 8px var(--submit-halo, transparent),
+        0 0 5px color-mix(in srgb, var(--submit-text) 90%, transparent),
+        0 0 14px color-mix(in srgb, var(--submit-text) 45%, transparent);
     animation: fade-in 1.5s ease;
 }
 

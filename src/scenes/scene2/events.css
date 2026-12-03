@@ -148,6 +148,39 @@
     pointer-events: none;
 }
 
+/* Orbit: the elements travel around the flower together, keeping their spacing and staying
+   level. Turning --orbit-angle moves each .slot along the ring (positioning in scene2.css). */
+@property --orbit-angle {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 0deg;
+}
+
+#scene2 {
+    /* Setting: time for one full turn (lower = faster). */
+    --orbit-turn-time: 20s;
+}
+
+#scene2.event-orbit .slot {
+    animation: scene2-event-orbit var(--orbit-turn-time) linear infinite;
+}
+
+@keyframes scene2-event-orbit {
+    to {
+        --orbit-angle: 360deg;
+    }
+}
+
+/* Jumpscare (Jumpscare.tsx): the image covers the background, under the question and the
+   flower (which sits at z-index -1, scene2.css). */
+#scene2 .jumpscare {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: center / cover no-repeat;
+    pointer-events: none;
+}
+
 /* Petals: the elements turn around the flower together like petals on a wheel: each moves on
    a true circle and turns with it, staying pointed straight out. */
 #scene2 {
@@ -168,7 +201,7 @@
     /* already turned to point outward, so the buds' wave moves along its own x axis */
     --bob-angle: 0deg;
     translate: 0 -50%;
-    rotate: var(--slot-angle);
+    rotate: var(--angle);
     transform-origin: 0 50%;
 }
 

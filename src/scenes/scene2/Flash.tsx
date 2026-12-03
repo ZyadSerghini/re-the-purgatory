@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { fireOnce } from './fireOnce.ts'
 
 // A hand holding a camera (public/img/camera/camera.png), arm leaving through the image's
 // bottom edge at ARM_ANGLE (degrees, 0 = right, 90 = down). Its screen is see-through: a random
@@ -78,13 +79,17 @@ function trip({ sx, sy }: Corner, w: number, h: number, size: number) {
  * The flash event: once when turned on, two cameras come in from opposite corners, flash,
  * swing in a half circle to the corner above or below, flash again and leave.
  */
-function Flash({ enabled }: { enabled: boolean }) {
+type FlashProps = {
+    enabled: boolean
+    /** Goes up each time the mod menu fires the event: one run per press. */
+    trigger: number
+}
+
+function Flash({ enabled, trigger }: FlashProps) {
     const cameraRefs = useRef<(HTMLDivElement | null)[]>([])
     const holoRefs = useRef<(HTMLImageElement | null)[]>([])
     // Object URL of the flash image while it shows (fresh each time, so it starts over).
     const [flash, setFlash] = useState<string | null>(null)
-    // True once the cameras have left, until the event is turned off.
-    const [done, setDone] = useState(false)
     const flashBlob = useRef<Promise<Blob> | null>(null)
 
     const run = useEffectEvent(async (stopped: () => boolean) => {
@@ -139,25 +144,15 @@ function Flash({ enabled }: { enabled: boolean }) {
         if (stopped()) return
         await shoot()
         await move('exit', distances.exit)
-        if (!stopped()) setDone(true)
     })
 
-    useEffect(() => {
-        if (!enabled) return
-        let stopped = false
-        // A timer (not a direct call) so the cleanup cancels it when React's dev mode runs
-        // this effect twice.
-        const timeout = setTimeout(() => run(() => stopped), 0)
-        return () => {
-            stopped = true
-            clearTimeout(timeout)
-            setDone(false)
-            setFlash(null)
-        }
-    }, [enabled])
+    // Once when turned on, and once per press in the mod menu.
+    useEffect(() => fireOnce(enabled, run), [enabled])
+    useEffect(() => fireOnce(trigger > 0, run), [trigger])
 
-    // Rendered while the event is on, so they're there when the effect above starts moving them.
-    if (!enabled || done) return null
+    // Rendered while the event can run (always on the dev server, for the mod menu's button),
+    // so they're there when a run starts moving them. They wait and end up off screen.
+    if (!enabled && !import.meta.env.DEV) return null
     return [0, 1].map((i) => (
         <div
             key={i}

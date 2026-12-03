@@ -23,7 +23,7 @@ const initialState = await (debug
       })
     : fetchState())
 
-const CHEERY_CRUSH = '/sounds/cheery_crush.mp3'
+const CHERRY_CRUSH = '/sounds/cherry_crush.mp3'
 // How long the scene after an outro takes to fade in from white (also in outro.css).
 const FROM_WHITE_MS = 1500
 
@@ -49,13 +49,13 @@ function App() {
 
     if (state.scene === 'end') return <Outro lines={outro ?? []} />
     if (outro) {
-        // Scene 1's outro (the next scene is 2) starts Cheery Crush, looping, as it fades out.
+        // Scene 1's outro (the next scene is 2) starts Cherry Crush, looping, as it fades out.
         const scene1 = state.scene === 2
         return (
             <Outro
                 lines={outro}
                 onDone={endOutro}
-                song={scene1 ? CHEERY_CRUSH : undefined}
+                song={scene1 ? CHERRY_CRUSH : undefined}
                 className={scene1 ? 'scene1' : undefined}
             />
         )

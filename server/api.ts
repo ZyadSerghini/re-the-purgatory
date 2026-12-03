@@ -6,8 +6,9 @@ import questions from './questions.ts'
 import { poisonQuestion } from './antiCheat.ts'
 import type { GameState } from '../shared/types.ts'
 
-// Folders of public/img the browser can list (scene 2's pop-ups and switch backgrounds).
-const IMAGE_FOLDERS = ['popups', 'backgrounds']
+// Folders of public/img the browser can list (scene 2's pop-ups, switch backgrounds and
+// jumpscares).
+const IMAGE_FOLDERS = ['popups', 'backgrounds', 'jumpscares']
 
 // Time before a question is swapped: 4s on the dev server to test swaps quickly.
 const QUESTION_DURATION_MS = 30_000

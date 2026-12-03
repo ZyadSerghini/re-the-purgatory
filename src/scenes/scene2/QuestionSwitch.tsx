@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react'
 import type { GameState } from '../../../shared/types.ts'
 import { fetchImages, skipQuestion } from '../../api.ts'
+import { fireOnce } from './fireOnce.ts'
 
 // Turning the switch event on switches the question a random number of times in this range.
 const MIN_SWITCHES = 1
@@ -39,6 +40,8 @@ function switchBackground(scene: HTMLElement, backgrounds: string[]) {
     if (!others.length) return
     const next = others[Math.floor(Math.random() * others.length)]
     scene.style.backgroundImage = `url('/img/backgrounds/${next}')`
+    // Picks Submit's colours for it (scene2.css).
+    scene.dataset.background = next
 }
 
 /**
@@ -67,6 +70,8 @@ async function switchQuestions(
 
 type QuestionSwitchProps = {
     enabled: boolean
+    /** Goes up each time the mod menu fires the event: one round of switches per press. */
+    trigger: number
     sceneRef: RefObject<HTMLDivElement | null>
     onState: (state: GameState) => void
 }
@@ -75,23 +80,15 @@ type QuestionSwitchProps = {
  * The switch event: once when turned on, switches the question and the background 1 to 3 times
  * (random). The last background stays.
  */
-function QuestionSwitch({ enabled, sceneRef, onState }: QuestionSwitchProps) {
+function QuestionSwitch({ enabled, trigger, sceneRef, onState }: QuestionSwitchProps) {
     const run = useEffectEvent((stopped: () => boolean) => {
         const times = MIN_SWITCHES + Math.floor(Math.random() * (MAX_SWITCHES - MIN_SWITCHES + 1))
         switchQuestions(times, sceneRef.current!, onState, stopped)
     })
 
-    useEffect(() => {
-        if (!enabled) return
-        let stopped = false
-        // A timer (not a direct call) so the cleanup cancels it when React's dev mode runs
-        // this effect twice.
-        const timeout = setTimeout(() => run(() => stopped), 0)
-        return () => {
-            stopped = true
-            clearTimeout(timeout)
-        }
-    }, [enabled])
+    // Once when turned on, and once per press in the mod menu (trigger > 0).
+    useEffect(() => fireOnce(enabled, run), [enabled])
+    useEffect(() => fireOnce(trigger > 0, run), [trigger])
 
     return null
 }

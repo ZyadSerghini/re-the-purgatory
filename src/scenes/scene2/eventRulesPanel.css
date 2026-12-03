@@ -130,6 +130,35 @@
     cursor: not-allowed;
 }
 
+/* The one-shot events' button, in the switch's place and size. */
+.event-rules .fire {
+    flex-shrink: 0;
+    width: 2.6rem;
+    height: 1.5rem;
+    margin: 0.6rem 0 0 0.75rem;
+    padding: 0;
+    border: 1px solid #2f8a4c;
+    border-radius: 999px;
+    background-color: #1f5f34;
+    color: #fff;
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.event-rules .fire:hover {
+    background-color: #2a7a45;
+}
+
+.event-rules .fire:active {
+    background-color: #17482a;
+}
+
+.event-rules .fire:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
 .event-rules-all-off {
     width: 100%;
     margin-bottom: 0.75rem;

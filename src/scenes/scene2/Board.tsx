@@ -72,20 +72,25 @@ function Board({ question, onSubmit }: BoardProps) {
         }
         // Inputs and buttons join the form through its id, wherever they sit.
         if (kind === 'input') {
+            // Wrapped with its eye flower, so the events move both together.
             return (
-                <input
-                    className="element answer-input"
-                    form="answer-form"
-                    autoFocus={!extra}
-                    autoComplete="off"
-                    placeholder="Type your answer..."
-                    value={answer}
-                    onChange={(e) => setAnswer(e.target.value)}
-                />
+                <span className="element answer-field">
+                    <input
+                        className="answer-input"
+                        form="answer-form"
+                        autoFocus={!extra}
+                        autoComplete="off"
+                        placeholder="Type your answer..."
+                        value={answer}
+                        onChange={(e) => setAnswer(e.target.value)}
+                    />
+                    <img className="input-flower" src="/img/scene2/flowereye.png" alt="" />
+                </span>
             )
         }
         return (
             <button className="element submit" form="answer-form" type="submit">
+                <img className="submit-flower" src="/img/scene2/flowereye.png" alt="" />
                 Submit
             </button>
         )
