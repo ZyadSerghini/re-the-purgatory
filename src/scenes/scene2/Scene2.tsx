@@ -9,6 +9,7 @@ import Jumpscare from './Jumpscare.tsx'
 import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import Reverse from './Reverse.tsx'
+import { useTransition } from './Transition.tsx'
 import Cursor from './Cursor.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
 import { TROLL_FACE } from './troll.ts'
@@ -93,7 +94,14 @@ function Scene2({ state, onState }: Scene2Props) {
             : '/img/scene2/flowereye.png'
         : '/img/scene2/flower.png'
 
-    const onExpire = useEffectEvent(() => fetchState().then(onState))
+    const transition = useTransition()
+
+    const onExpire = useEffectEvent(() =>
+        fetchState().then((next) => {
+            transition.start()
+            onState(next)
+        })
+    )
 
     // The server owns the clock: ask it for the next question when this one expires.
     useEffect(() => {
@@ -144,7 +152,14 @@ function Scene2({ state, onState }: Scene2Props) {
                     <Board
                         key={state.question.id}
                         question={state.question}
-                        onSubmit={(answer) => submitAnswer(answer).then(onState)}
+                        onSubmit={(answer) =>
+                            submitAnswer(answer).then((next) => {
+                                if (next.scene !== 'end' && next.score > state.score) {
+                                    transition.start()
+                                }
+                                onState(next)
+                            })
+                        }
                     />
                     {troll && (
                         <TrollText
@@ -167,6 +182,7 @@ function Scene2({ state, onState }: Scene2Props) {
                     sceneRef={sceneRef}
                     onState={onState}
                 />
+                {transition.overlay}
                 <div className="bottom-float bottom-left">
                     {shapes.slice(0, half).map((lit, i) => (
                         <Circle key={i} lit={lit} src={circleSrc} />

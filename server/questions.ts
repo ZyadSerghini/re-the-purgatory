@@ -7,8 +7,11 @@ import type { QuestionEntry } from '../shared/types.ts'
 // Placeholder questions (Attack on Titan) until the real ones are written.
 const questions: QuestionEntry[] = [
     { question: 'What is the 173824981th digit of pi?', answer: '8' },
-    { question: 'What is the name of Mikasa?', answer: 'mikasa' },
-    { question: 'What is the name of Armin?', answer: 'armin' },
+    {
+        question: 'What is the name of the artist whose music is currently blasting your ears?',
+        answer: 'lexycat',
+    },
+    { question: 'How many winning caps were printed in the Pepsi Number Fever scandal?', answer: '800000' },
     { question: 'What is the name of Levi?', answer: 'levi' },
     { question: 'What is the name of Erwin?', answer: 'erwin' },
     { question: 'What is the name of Hange?', answer: 'hange' },

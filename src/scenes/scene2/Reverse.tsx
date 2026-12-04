@@ -27,12 +27,21 @@ function Reverse({ enabled, sceneRef }: ReverseProps) {
 
     useEffect(() => {
         if (!enabled) return
-        const roll = sceneRef.current!.animate([{ rotate: '0deg' }, { rotate: '180deg' }], {
+        const scene = sceneRef.current!
+        const roll = scene.animate([{ rotate: '0deg' }, { rotate: '180deg' }], {
             duration: ROLL_MS,
             easing: 'ease-in-out',
             fill: 'forwards',
         })
-        return () => roll.cancel()
+        // Turned off: rolls back the way it came, from wherever the roll got to.
+        return () => {
+            const { rotate } = getComputedStyle(scene)
+            roll.cancel()
+            scene.animate([{ rotate }, { rotate: '0deg' }], {
+                duration: ROLL_MS,
+                easing: 'ease-in-out',
+            })
+        }
     }, [enabled, sceneRef])
 
     useEffect(() => {

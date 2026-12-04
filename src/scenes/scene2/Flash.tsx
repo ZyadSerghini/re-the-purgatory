@@ -5,7 +5,7 @@ import { fireOnce } from './fireOnce.ts'
 // bottom edge at ARM_ANGLE (degrees, 0 = right, 90 = down). Its screen is see-through: a random
 // holo GIF plays behind it.
 const ARM_ANGLE = 60
-const HOLOS = [1, 2, 3, 4, 5].map((n) => `/img/camera/holo${n}.gif`)
+const HOLOS = [1, 2, 3, 4, 5].map((n) => `/img/camera/holo${n}.webp`)
 // Plays once and holds its last frame; first frame shortened so the burst lands on the sound.
 const FLASH_IMG = '/img/camera/flash.webp'
 const flashSound = new Audio('/sounds/flash.mp3')

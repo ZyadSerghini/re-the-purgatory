@@ -8,7 +8,7 @@ import './scene1.css'
 // question swap turns sections and adds effects at v1's highest odds.
 
 const IMG = '/img/scene1'
-const INSANITY_GIFS = [0, 1, 2, 3, 4].map((n) => `${IMG}/insanity/${n}.gif`)
+const INSANITY_GIFS = [0, 1, 2, 3, 4].map((n) => `${IMG}/insanity/${n}.webp`)
 const CHIBIS = [1, 2, 3, 4, 5].map((n) => `${IMG}/chibis/${n}.jpg`)
 const DIALOG_LINES = [
     'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
