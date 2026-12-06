@@ -492,3 +492,46 @@
         opacity: 0;
     }
 }
+
+/* Penalty pop-up (PenaltyPopup.tsx): over everything in the scene, the transition included. The
+   dark panel keeps all four word colours (red, blue, yellow, green) recognisable. */
+#scene2 .penalty-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    display: grid;
+    place-items: center;
+    background: rgb(0 0 0 / 50%);
+}
+
+#scene2 .penalty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 2rem 3rem;
+    border: 3px solid red;
+    background: #111;
+    color: white;
+}
+
+#scene2 .penalty-warning {
+    margin: 0;
+    text-transform: uppercase;
+}
+
+#scene2 .penalty-question {
+    margin: 0;
+}
+
+#scene2 .penalty-word {
+    margin: 0;
+    font-size: 4rem;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+#scene2 .penalty .answer-input,
+#scene2 .penalty .submit {
+    padding: 0.4rem 1rem;
+}

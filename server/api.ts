@@ -4,6 +4,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import questions from './questions.ts'
 import { poisonQuestion } from './antiCheat.ts'
+import { PENALTIES, PENALTY_DURATION_MS, colorChallenge } from './penalties.ts'
 import type { GameState } from '../shared/types.ts'
 
 // Folders of public/img the browser can list (scene 2's pop-ups, switch backgrounds,
@@ -36,7 +37,10 @@ const SCENES = [
     },
 ]
 
-/** `scene` goes past SCENES.length once the last scene is won. The score is `solved.length`. */
+/**
+ * `scene` goes past SCENES.length once the last scene is won. The score is `solved.length` minus
+ * `lost`; the level (what events escalate with) is `sceneAnswers`.
+ */
 type Session = {
     scene: number
     solved: number[]
@@ -46,6 +50,10 @@ type Session = {
     /** Wrong answers given so far. Right answers are `solved.length`. */
     wrong: number
     askedAt: number
+    /** Points taken away by penalty pop-ups. */
+    lost: number
+    /** The open penalty pop-up (penalties.ts). `endsAt` is 0 until the browser starts it. */
+    penalty?: { word: string; color: string; lose: number; endsAt: number }
 }
 
 // In memory: all progress resets when the server process restarts. Kept on globalThis so it
@@ -64,6 +72,12 @@ function normalize(text: string) {
 }
 
 const isOver = (session: Session) => session.scene > SCENES.length
+
+const scoreOf = (session: Session) => session.solved.length - session.lost
+
+/** Right answers given in the current scene (earlier scenes end on their exact target). */
+const sceneAnswers = (session: Session) =>
+    session.solved.length - (session.scene > 1 ? SCENES[session.scene - 2].pointsToWin : 0)
 
 /** The first word of a question's text, without tags. */
 const firstWord = (html: string) =>
@@ -122,8 +136,12 @@ function answerOf(session: Session) {
 function award(session: Session): string[] | undefined {
     session.solved.push(session.current)
     const { pointsToWin, outro } = SCENES[session.scene - 1]
-    if (session.solved.length < pointsToWin) {
+    if (scoreOf(session) < pointsToWin) {
         nextQuestion(session)
+        const penalty = PENALTIES.find(
+            ({ scene, at }) => scene === session.scene && sceneAnswers(session) === at
+        )
+        if (penalty) session.penalty = { ...colorChallenge(), lose: penalty.lose, endsAt: 0 }
         return undefined
     }
     session.scene += 1
@@ -137,14 +155,32 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
     let session = sid ? sessions.get(sid) : undefined
     if (!session) {
         const newSid = randomUUID()
-        session = { scene: 1, solved: [], current: -1, previous: -1, wrong: 0, askedAt: 0 }
+        session = {
+            scene: 1,
+            solved: [],
+            current: -1,
+            previous: -1,
+            wrong: 0,
+            askedAt: 0,
+            lost: 0,
+        }
         nextQuestion(session)
         sessions.set(newSid, session)
         res.cookie('sid', newSid, { httpOnly: true, sameSite: 'strict' })
     }
+    // Sessions kept by the dev server from before penalty pop-ups existed.
+    session.lost ??= 0
     // After questions.ts changed, drop progress on questions that no longer exist.
     session.solved = session.solved.filter((id) => id < questions.length)
-    const expired = Date.now() - session.askedAt >= durationMs
+    // A penalty pop-up that ran out takes its points; the question then gets its full time.
+    const { penalty } = session
+    if (penalty?.endsAt && Date.now() >= penalty.endsAt) {
+        session.lost = Math.min(session.lost + penalty.lose, session.solved.length)
+        session.penalty = undefined
+        session.askedAt = Date.now()
+    }
+    // The question's timer is paused while a penalty pop-up is open.
+    const expired = !session.penalty && Date.now() - session.askedAt >= durationMs
     if (!isOver(session) && (expired || !questions[session.current])) {
         nextQuestion(session)
     }
@@ -154,12 +190,20 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
 function view(session: Session, durationMs: number, outro?: string[]): GameState {
     if (isOver(session)) return { scene: 'end', outro: SCENES[SCENES.length - 1].outro }
     const { question, image } = questions[session.current]
+    const { penalty } = session
     return {
         scene: session.scene,
-        score: session.solved.length,
+        score: scoreOf(session),
+        level: sceneAnswers(session),
         pointsToWin: SCENES[session.scene - 1].pointsToWin,
-        expiresIn: session.askedAt + durationMs - Date.now(),
+        expiresIn: penalty ? durationMs : session.askedAt + durationMs - Date.now(),
         question: { id: session.current, question: poisonQuestion(question), image },
+        penalty: penalty && {
+            word: penalty.word,
+            color: penalty.color,
+            lose: penalty.lose,
+            expiresIn: penalty.endsAt ? penalty.endsAt - Date.now() : undefined,
+        },
         outro,
     }
 }
@@ -178,6 +222,8 @@ type ApiOptions = {
 export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     const api = express()
     const durationMs = debug ? DEV_QUESTION_DURATION_MS : QUESTION_DURATION_MS
+    // Dev server only: "k" is always right, for questions and penalty pop-ups alike.
+    const isCheat = (answer: string) => debug && normalize(answer) === 'k'
 
     // Image file names in public/img/<folder>, read on each call so new images show up live.
     api.get('/images/:folder', async (req, res) => {
@@ -196,7 +242,31 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     // Swaps the question right away, as the timer would (scene 2's switch event).
     api.post('/skip', (req, res) => {
         const session = getSession(req, res, durationMs)
-        if (!isOver(session)) nextQuestion(session)
+        if (!isOver(session) && !session.penalty) nextQuestion(session)
+        res.json(view(session, durationMs))
+    })
+
+    // Starts the penalty pop-up's countdown, once the browser shows it.
+    api.post('/penalty/start', (req, res) => {
+        const session = getSession(req, res, durationMs)
+        if (session.penalty && !session.penalty.endsAt) {
+            session.penalty.endsAt = Date.now() + PENALTY_DURATION_MS
+        }
+        res.json(view(session, durationMs))
+    })
+
+    // The right colour closes the penalty pop-up; wrong ones can be retried until it runs out.
+    api.post('/penalty/answer', express.json(), (req, res) => {
+        const session = getSession(req, res, durationMs)
+        const { answer } = req.body ?? {}
+        if (typeof answer !== 'string') {
+            res.status(400).json({ error: 'Expected { answer: string }' })
+            return
+        }
+        if (session.penalty && (isCheat(answer) || normalize(answer) === session.penalty.color)) {
+            session.penalty = undefined
+            session.askedAt = Date.now()
+        }
         res.json(view(session, durationMs))
     })
 
@@ -208,8 +278,9 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             return
         }
         let outro: string[] | undefined
-        if (!isOver(session)) {
-            if (normalize(answer) === normalize(answerOf(session))) {
+        // No answering the question behind an open penalty pop-up.
+        if (!isOver(session) && !session.penalty) {
+            if (isCheat(answer) || normalize(answer) === normalize(answerOf(session))) {
                 outro = award(session)
             } else {
                 session.wrong += 1
@@ -234,10 +305,12 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             const score = outroOf
                 ? SCENES[scene - 1].pointsToWin
                 : Math.max(Number(req.body?.score) || 0, previousTarget)
-            Object.assign(session, { scene, solved: [] })
+            Object.assign(session, { scene, solved: [], lost: 0, penalty: undefined })
             nextQuestion(session)
             let outro: string[] | undefined
             while (session.solved.length < score && session.scene === scene) {
+                // Only a penalty pop-up from the last point stays open (?score=10 shows one).
+                session.penalty = undefined
                 outro = award(session)
             }
             res.json(view(session, durationMs, outro))

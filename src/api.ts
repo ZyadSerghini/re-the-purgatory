@@ -13,6 +13,11 @@ export const fetchState = (): Promise<GameState> => fetch('/api/state').then((re
 
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
+/** Starts the open penalty pop-up's countdown (server/penalties.ts). */
+export const startPenalty = () => post('/api/penalty/start', {})
+
+export const answerPenalty = (answer: string) => post('/api/penalty/answer', { answer })
+
 /** Swaps the question right away (scene 2's switch event). */
 export const skipQuestion = () => post('/api/skip', {})
 

@@ -327,7 +327,9 @@
 }
 
 #scene2 #eye-flower.spin {
-    animation: var(--shake), scene2-troll-spin 8s linear infinite;
+    animation:
+        var(--shake),
+        scene2-troll-spin 8s linear infinite;
     animation-delay: 0s, 0s;
 }
 

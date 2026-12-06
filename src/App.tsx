@@ -5,6 +5,7 @@ import Intro from './Intro.tsx'
 import Outro from './Outro.tsx'
 import Scene1 from './scenes/scene1/Scene1.tsx'
 import Scene2 from './scenes/scene2/Scene2.tsx'
+import { playSong } from './scenes/scene2/music.ts'
 
 // Dev-only shortcuts. They overwrite your server session, so a plain reload stays where they put you.
 //   ?scene=N        restart at scene N with the previous scenes' points (?scene=1 resets everything)
@@ -23,7 +24,6 @@ const initialState = await (debug
       })
     : fetchState())
 
-const CHERRY_CRUSH = '/sounds/cherry_crush.mp3'
 // How long the scene after an outro takes to fade in from white (also in outro.css).
 const FROM_WHITE_MS = 1500
 
@@ -55,7 +55,7 @@ function App() {
             <Outro
                 lines={outro}
                 onDone={endOutro}
-                song={scene1 ? CHERRY_CRUSH : undefined}
+                playSong={scene1 ? playSong : undefined}
                 className={scene1 ? 'scene1' : undefined}
             />
         )

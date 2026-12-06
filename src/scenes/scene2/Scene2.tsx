@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { GameState, QuizState } from '../../../shared/types.ts'
-import { fetchState, submitAnswer } from '../../api.ts'
+import { fetchState, startPenalty, submitAnswer } from '../../api.ts'
 import { useRandomStyle } from './randomStyle.ts'
 import Board from './Board.tsx'
 import Popups from './Popups.tsx'
@@ -9,6 +9,7 @@ import Jumpscare from './Jumpscare.tsx'
 import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import Reverse from './Reverse.tsx'
+import PenaltyPopup from './PenaltyPopup.tsx'
 import { useTransition } from './Transition.tsx'
 import { changeBackground } from './background.ts'
 import Cursor from './Cursor.tsx'
@@ -24,10 +25,13 @@ import {
     switchCount,
 } from './eventRules.ts'
 import { ModMenu } from './modMenu.ts'
+import { REAL_MODE } from './eventMode.ts'
+import { playSong } from './music.ts'
 import './scene2.css'
 import './events.css'
 
-// From this many correct answers on, every transition also swaps the background.
+// From this level (right answers in scene 2, lost points included) on, every transition also
+// swaps the background.
 const BACKGROUND_FROM = 3
 
 // How many extra eye flowers the eyes event shows.
@@ -41,8 +45,13 @@ const eventsParam = import.meta.env.DEV
 const requestedEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.split(',')).filter(
     Boolean
 )
-// Events that can't overlap (events.json) are dropped: the first one requested wins.
-const activeEvents = compatibleEvents(requestedEvents)
+// Events that can't overlap (events.json) are dropped: the first one requested wins. None in
+// real mode (eventMode.ts), where only the auto events run.
+const activeEvents = REAL_MODE ? [] : compatibleEvents(requestedEvents)
+
+/** Whether an event can come up by itself: in real mode every auto event, else the ones on. */
+const rolls = (name: string) =>
+    REAL_MODE ? Object.hasOwn(AUTO.events, name) : activeEvents.includes(name)
 
 // Reverse and troll aren't classes here: they're on for a few questions at a time (left below).
 const TIMED_EVENTS = ['reverse', 'troll']
@@ -105,12 +114,13 @@ function Scene2({ state, onState }: Scene2Props) {
     }, [state.question.id])
     // How many switches the next switch round does (switchCount, from the score it fired at).
     const [switchTimes, setSwitchTimes] = useState(1)
-    const fire = (name: string, score = state.score) => {
+    const fire = (name: string, score = state.level) => {
         if (name === 'switch') setSwitchTimes(switchCount(score))
         setFired((counts) => ({ ...counts, [name]: (counts[name] ?? 0) + 1 }))
     }
-    // How far the session has got: the escalation level (events.json `levels`).
-    const level = levelOf(state.score)
+    // How far the session has got: the escalation level (events.json `levels`), from the right
+    // answers, so points lost to penalty pop-ups don't calm the events down.
+    const level = levelOf(state.level)
     const copyRefs = useRef<(HTMLImageElement | null)[]>([])
 
     // Places the eyes event's copies once, measured against the real screen and flower size.
@@ -127,11 +137,11 @@ function Scene2({ state, onState }: Scene2Props) {
 
     // From the stage on (troll.json), the face replaces the eye flower and everything vibrates;
     // from the spin level, the face also turns.
-    const face = troll && state.score >= TROLL_STAGE.from
-    const spin = face && state.score >= TROLL_SPIN.from
+    const face = troll && state.level >= TROLL_STAGE.from
+    const spin = face && state.level >= TROLL_SPIN.from
     // When each auto event last came up, for its cooldown.
     const lastAuto = useRef<Record<string, number>>({})
-    // Each correct answer rolls every auto event that's switched on (events.json `auto`), so they
+    // Each correct answer rolls every auto event that can come up (rolls), so they
     // come up by themselves more often as the score grows.
     const autoFire = (score: number) => {
         const running = [
@@ -143,7 +153,7 @@ function Scene2({ state, onState }: Scene2Props) {
             name,
             { from, cooldown = 0, cooldownQuestions = 0, every, questions },
         ] of Object.entries(AUTO.events)) {
-            if (!activeEvents.includes(name) || score < from) continue
+            if (!rolls(name) || score < from) continue
             if (Date.now() - (lastAuto.current[name] ?? -Infinity) < cooldown * 1000) continue
             if (asked.current - (lastAsked.current[name] ?? -Infinity) < cooldownQuestions) continue
             // Not alongside an event it can't run with (events.json `incompatible`).
@@ -171,22 +181,38 @@ function Scene2({ state, onState }: Scene2Props) {
 
     const transition = useTransition()
 
+    // Already playing when coming from scene 1's outro; after a reload, starts here.
+    useEffect(playSong, [])
+
     const onExpire = useEffectEvent(() =>
         fetchState().then((next) => {
-            transition.start(() => {
-                if (next.scene !== 'end' && next.score >= BACKGROUND_FROM) {
-                    changeBackground(sceneRef.current!)
-                }
-            })
+            transition.start()
+            // Swapped while the GIF covers the scene.
+            if (next.scene !== 'end' && next.level >= BACKGROUND_FROM) {
+                changeBackground(sceneRef.current!)
+            }
             onState(next)
         })
     )
 
-    // The server owns the clock: ask it for the next question when this one expires.
+    // The server owns the clock: ask it for the next question when this one expires. Paused
+    // while a penalty pop-up is open; when that one runs out, the server takes its points.
     useEffect(() => {
+        if (state.penalty) {
+            if (state.penalty.expiresIn === undefined) return
+            const timeout = setTimeout(() => fetchState().then(onState), state.penalty.expiresIn)
+            return () => clearTimeout(timeout)
+        }
         const timeout = setTimeout(onExpire, state.expiresIn)
         return () => clearTimeout(timeout)
-    }, [state])
+    }, [state, onState])
+
+    // A penalty pop-up not started yet (the page was reloaded during the transition before it)
+    // starts now.
+    const onMount = useEffectEvent(() => {
+        if (state.penalty && state.penalty.expiresIn === undefined) startPenalty().then(onState)
+    })
+    useEffect(() => onMount(), [])
 
     return (
         <>
@@ -251,13 +277,17 @@ function Scene2({ state, onState }: Scene2Props) {
                         animated={LEVELS.animated[level]}
                         onSubmit={(answer) =>
                             submitAnswer(answer).then((next) => {
-                                if (next.scene !== 'end' && next.score > state.score) {
+                                if (next.scene !== 'end' && next.level > state.level) {
                                     transition.start(() => {
-                                        if (next.score >= BACKGROUND_FROM) {
-                                            changeBackground(sceneRef.current!)
-                                        }
-                                        autoFire(next.score)
+                                        // A penalty pop-up shows (and its countdown starts)
+                                        // once the transition is over, instead of auto events.
+                                        if (next.penalty) startPenalty().then(onState)
+                                        else autoFire(next.level)
                                     })
+                                    // Swapped while the GIF covers the scene.
+                                    if (next.level >= BACKGROUND_FROM) {
+                                        changeBackground(sceneRef.current!)
+                                    }
                                 }
                                 onState(next)
                             })
@@ -271,16 +301,19 @@ function Scene2({ state, onState }: Scene2Props) {
                     )}
                 </div>
                 <Popups enabled={activeEvents.includes('popups')} trigger={fired.popups ?? 0} />
-                <Foxy enabled={activeEvents.includes('foxy')} trigger={fired.foxy ?? 0} />
+                <Foxy enabled={rolls('foxy')} trigger={fired.foxy ?? 0} />
                 <Jumpscare trigger={fired.jumpscare ?? 0} />
-                <Flash enabled={activeEvents.includes('flash')} trigger={fired.flash ?? 0} />
-                <Reverse enabled={reverseOn} sceneRef={sceneRef} score={state.score} />
+                <Flash enabled={rolls('flash')} trigger={fired.flash ?? 0} />
+                <Reverse enabled={reverseOn} sceneRef={sceneRef} score={state.level} />
                 <QuestionSwitch
                     trigger={fired.switch ?? 0}
                     times={switchTimes}
                     sceneRef={sceneRef}
                     onState={onState}
                 />
+                {state.penalty?.expiresIn !== undefined && (
+                    <PenaltyPopup penalty={state.penalty} onState={onState} />
+                )}
                 {transition.overlay}
                 <div className="bottom-float bottom-left">
                     {shapes.slice(0, half).map((lit, i) => (
@@ -294,7 +327,7 @@ function Scene2({ state, onState }: Scene2Props) {
                 </div>
             </div>
             {/* Outside #scene2, so they don't fade in, turn or shake with the scene. */}
-            <Cursor score={state.score} />
+            <Cursor score={state.level} />
             {ModMenu && (
                 <Suspense>
                     <ModMenu onFire={fire} />

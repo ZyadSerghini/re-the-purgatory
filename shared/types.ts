@@ -13,9 +13,23 @@ export type QuestionEntry = {
 /** What the browser receives: never the answer. */
 export type PublicQuestion = Pick<QuestionEntry, 'question' | 'image'> & { id: number }
 
+/**
+ * A penalty pop-up (server/penalties.ts): type the colour `word` is written in, or lose `lose`
+ * points. `expiresIn` (ms) is missing until the browser starts it with /api/penalty/start.
+ */
+export type PenaltyPopup = { word: string; color: string; lose: number; expiresIn?: number }
+
 export type QuizState = {
     scene: number
+    /** Points: right answers minus the ones lost to penalty pop-ups. */
     score: number
+    /**
+     * Right answers in this scene (earlier scenes not counted). Never goes down, so events
+     * escalate with it rather than the score.
+     */
+    level: number
+    /** While it's open, the question can't be answered and its timer is paused. */
+    penalty?: PenaltyPopup
     pointsToWin: number
     /** Milliseconds until the server swaps the question. */
     expiresIn: number

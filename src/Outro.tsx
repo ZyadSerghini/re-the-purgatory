@@ -6,17 +6,14 @@ const LINE_DELAY_MS = 2000
 // scene then fades in from white, see App.tsx).
 const WAIT_MS = 3000
 const TO_WHITE_MS = 3500
-// The song is mixed loud: turned down so scene 2's sounds (Foxy, the switch glitch) are heard
-// over it.
-const SONG_VOLUME = 0.35
 
 type OutroProps = {
     /** Comes from the server (SCENES in server/api.ts). */
     lines: string[]
     /** Omitted: the lines stay on screen (end of the game). */
     onDone?: () => void
-    /** A song that starts with the fade to white and loops on into the next scene. */
-    song?: string
+    /** Starts a song with the fade to white, which carries on into the next scene. */
+    playSong?: () => void
     /** For styling one scene's outro (outro.css), e.g. "scene1". */
     className?: string
 }
@@ -24,17 +21,12 @@ type OutroProps = {
 /** When the fade to white starts: WAIT_MS after the last line starts appearing. */
 const toWhiteAt = (lines: string[]) => (lines.length - 1) * LINE_DELAY_MS + WAIT_MS
 
-function Outro({ lines, onDone, song, className }: OutroProps) {
+function Outro({ lines, onDone, playSong, className }: OutroProps) {
     useEffect(() => {
-        if (!song) return
-        const timeout = setTimeout(() => {
-            const audio = new Audio(song)
-            audio.loop = true
-            audio.volume = SONG_VOLUME
-            audio.play().catch(() => {})
-        }, toWhiteAt(lines))
+        if (!playSong) return
+        const timeout = setTimeout(playSong, toWhiteAt(lines))
         return () => clearTimeout(timeout)
-    }, [song, lines])
+    }, [playSong, lines])
 
     useEffect(() => {
         if (!onDone) return

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { canOverlap, isPair, keepCompatible, type Pair } from './overlap.ts'
 import { fetchEventRules, saveEventRules } from '../../api.ts'
+import { REAL_MODE, setRealMode } from './eventMode.ts'
 import './eventRulesPanel.css'
 
 // Which parts of the panel are open, kept in sessionStorage so they survive page reloads.
@@ -108,6 +109,28 @@ function EventRulesPanel({ onFire }: { onFire: (name: string) => void }) {
             >
                 ▾ Mod menu
             </button>
+            <div className="event-rules-mode" role="group" aria-label="Mode">
+                <button
+                    type="button"
+                    aria-pressed={!REAL_MODE}
+                    onClick={() => REAL_MODE && setRealMode(false)}
+                >
+                    Test: switches
+                </button>
+                <button
+                    type="button"
+                    aria-pressed={REAL_MODE}
+                    onClick={() => !REAL_MODE && setRealMode(true)}
+                >
+                    Real: odds
+                </button>
+            </div>
+            {REAL_MODE && (
+                <p className="event-rules-warning">
+                    Real mode, as in production: the switches are ignored and each auto event
+                    (events.json `auto`) rolls its odds on every right answer. ▶ still fires.
+                </p>
+            )}
             <p className="event-rules-hint">
                 Switch: event on or off. ▶: fires a one-shot event now. Chips: green can run at the
                 same time, red can't (the one turned on first wins).
@@ -155,7 +178,7 @@ function EventRulesPanel({ onFire }: { onFire: (name: string) => void }) {
                                     aria-checked={on}
                                     aria-label={`Turn ${a} ${on ? 'off' : 'on'}`}
                                     className={on ? 'switch on' : 'switch'}
-                                    disabled={locked}
+                                    disabled={locked || REAL_MODE}
                                     onClick={() => switchEvent(a)}
                                 />
                             )}
