@@ -11,7 +11,7 @@ import type { GameState } from '../shared/types.ts'
 const IMAGE_FOLDERS = ['popups', 'backgrounds', 'jumpscares', 'transitions']
 
 // Time before a question is swapped: 4s on the dev server to test swaps quickly.
-const QUESTION_DURATION_MS = 30_000
+const QUESTION_DURATION_MS = 10_000
 const DEV_QUESTION_DURATION_MS = 4_000
 
 // Scene N is SCENES[N - 1]. Points add up across scenes: `pointsToWin` is the total
@@ -37,28 +37,58 @@ const SCENES = [
 ]
 
 /** `scene` goes past SCENES.length once the last scene is won. The score is `solved.length`. */
-type Session = { scene: number; solved: number[]; current: number; askedAt: number }
+type Session = {
+    scene: number
+    solved: number[]
+    current: number
+    /** The question shown before `current` (-1 if none yet). */
+    previous: number
+    /** Wrong answers given so far. Right answers are `solved.length`. */
+    wrong: number
+    askedAt: number
+}
 
 // In memory: all progress resets when the server process restarts. Kept on globalThis so it
 // survives the dev server re-running this file whenever server code (e.g. questions.ts) changes.
 const store = globalThis as typeof globalThis & { purgatorySessions?: Map<string, Session> }
 const sessions = (store.purgatorySessions ??= new Map<string, Session>())
 
+// Answers match ignoring case, punctuation, all whitespace and the words "in", "the" and "and".
+// Punctuation becomes a space first, so "didn't" and "anchor-point" still split into words.
 function normalize(text: string) {
     return text
         .toLowerCase()
+        .replace(/\p{P}/gu, ' ')
         .replace(/\b(in|the|and)\b/g, '')
         .replace(/\s+/g, '')
 }
 
 const isOver = (session: Session) => session.scene > SCENES.length
 
+/** The first word of a question's text, without tags. */
+const firstWord = (html: string) =>
+    html
+        .replace(/<[^>]*>/g, '')
+        .trim()
+        .split(/\s+/)[0]
+
+/**
+ * Whether the previous-first-word question (questions.ts) can be asked: there is a previous question whose first
+ * word has something to match (a word made only of "in", "the" or "and" would match an empty
+ * answer).
+ */
+const canRecall = (session: Session) =>
+    session.previous >= 0 && normalize(firstWord(questions[session.previous].question)) !== ''
+
 /** Swaps to a random unsolved question of the current scene, a different one whenever possible. */
 function nextQuestion(session: Session) {
     const unsolved = questions
         .map((q, id) => ({ ...q, id }))
         .filter(
-            (q) => (q.scene ?? session.scene) === session.scene && !session.solved.includes(q.id)
+            (q) =>
+                (q.scene ?? session.scene) === session.scene &&
+                !session.solved.includes(q.id) &&
+                (q.derived !== 'previousFirstWord' || canRecall(session))
         )
         .map((q) => q.id)
     if (unsolved.length === 0) {
@@ -68,8 +98,24 @@ function nextQuestion(session: Session) {
     }
     const others = unsolved.filter((id) => id !== session.current)
     const pool = others.length > 0 ? others : unsolved
+    session.previous = session.current
     session.current = pool[Math.floor(Math.random() * pool.length)]
     session.askedAt = Date.now()
+}
+
+/** The answer the player must type for the current question. */
+function answerOf(session: Session) {
+    const question = questions[session.current]
+    switch (question.derived) {
+        case 'previousFirstWord':
+            return firstWord(questions[session.previous].question)
+        case 'wrongAnswers':
+            return String(session.wrong)
+        case 'rightAnswers':
+            return String(session.solved.length)
+        default:
+            return question.answer
+    }
 }
 
 /** Scores the current question. Returns the scene's outro lines when this point wins it. */
@@ -91,7 +137,7 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
     let session = sid ? sessions.get(sid) : undefined
     if (!session) {
         const newSid = randomUUID()
-        session = { scene: 1, solved: [], current: -1, askedAt: 0 }
+        session = { scene: 1, solved: [], current: -1, previous: -1, wrong: 0, askedAt: 0 }
         nextQuestion(session)
         sessions.set(newSid, session)
         res.cookie('sid', newSid, { httpOnly: true, sameSite: 'strict' })
@@ -161,9 +207,15 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             res.status(400).json({ error: 'Expected { answer: string }' })
             return
         }
-        const correct =
-            !isOver(session) && normalize(answer) === normalize(questions[session.current].answer)
-        res.json(view(session, durationMs, correct ? award(session) : undefined))
+        let outro: string[] | undefined
+        if (!isOver(session)) {
+            if (normalize(answer) === normalize(answerOf(session))) {
+                outro = award(session)
+            } else {
+                session.wrong += 1
+            }
+        }
+        res.json(view(session, durationMs, outro))
     })
 
     if (debug) {

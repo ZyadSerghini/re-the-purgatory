@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { CursorImage } from './Cursor.tsx'
-import { cursorKind, type CursorKind } from './cursorKind.ts'
+import { cursorKind, cursorSrc, type CursorKind } from './cursorKind.ts'
 
 // How long the half barrel roll takes.
 const ROLL_MS = 1000
@@ -9,6 +9,8 @@ const ROLL_MS = 1000
 type ReverseProps = {
     enabled: boolean
     sceneRef: RefObject<HTMLDivElement | null>
+    /** Picks the cursor image for the score (cursorKind.ts). */
+    score: number
 }
 
 /**
@@ -21,7 +23,7 @@ type ReverseProps = {
  * the drawn one is mirrored through the screen's centre: moving right moves it left, up moves it
  * down. Real clicks on the scene are blocked and replayed on what's under the fake cursor.
  */
-function Reverse({ enabled, sceneRef }: ReverseProps) {
+function Reverse({ enabled, sceneRef, score }: ReverseProps) {
     // Where the mirrored cursor is, or null while the mouse isn't over the scene.
     const [cursor, setCursor] = useState<{ x: number; y: number; kind: CursorKind } | null>(null)
 
@@ -89,7 +91,11 @@ function Reverse({ enabled, sceneRef }: ReverseProps) {
 
     if (!cursor) return null
     // On the page itself, outside the turned scene: placed in screen coordinates.
-    return createPortal(<CursorImage {...cursor} className="reversed" />, document.body)
+    const { x, y, kind } = cursor
+    return createPortal(
+        <CursorImage x={x} y={y} src={cursorSrc(kind, score)} className="reversed" />,
+        document.body
+    )
 }
 
 export default Reverse

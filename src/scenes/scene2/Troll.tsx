@@ -21,7 +21,7 @@ export function TrollText({ expiresIn }: { expiresIn: number }) {
 
     const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
     return (
-        <Placed slot={TEXT_SLOT} extra="troll">
+        <Placed slot={TEXT_SLOT} extra="troll" live>
             <p className="element question troll-text">
                 {line.replaceAll(SECONDS, String(seconds))}
             </p>
@@ -29,23 +29,31 @@ export function TrollText({ expiresIn }: { expiresIn: number }) {
     )
 }
 
-/** One random hand at the bottom left and right of the face (pickHands). */
-export function TrollHands() {
-    const [hands] = useState(pickHands)
+/** One hand at the bottom left and right of the face (pickHands). Vibrating from the stage on. */
+export function TrollHands({ stage }: { stage: boolean }) {
+    const [hands] = useState(() => pickHands(stage))
     return (
         <>
-            <TrollHand side="left" hand={hands.left} />
-            <TrollHand side="right" hand={hands.right} />
+            <TrollHand side="left" hand={hands.left} vibrate={stage} />
+            <TrollHand side="right" hand={hands.right} vibrate={stage} />
         </>
     )
 }
 
-function TrollHand({ side, hand }: { side: 'left' | 'right'; hand: Hand }) {
+function TrollHand({
+    side,
+    hand,
+    vibrate,
+}: {
+    side: 'left' | 'right'
+    hand: Hand
+    vibrate: boolean
+}) {
     // Own random --phase, so the hands never shake in step with the face (events.css).
     const randomStyle = useRandomStyle()
     return (
         <img
-            className={`troll-hand ${side}`}
+            className={`troll-hand ${side}${vibrate ? ' vibrate' : ''}`}
             src={hand.src}
             alt=""
             style={hand.mirrored ? { ...randomStyle, scale: '-1 1' } : randomStyle}

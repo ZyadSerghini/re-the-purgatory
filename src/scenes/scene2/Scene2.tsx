@@ -10,13 +10,25 @@ import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import Reverse from './Reverse.tsx'
 import { useTransition } from './Transition.tsx'
+import { changeBackground } from './background.ts'
 import Cursor from './Cursor.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
-import { TROLL_FACE } from './troll.ts'
-import { ACTIVE_EVENTS, compatibleEvents } from './eventRules.ts'
+import { TROLL_FACE, TROLL_SPIN, TROLL_STAGE } from './troll.ts'
+import {
+    ACTIVE_EVENTS,
+    AUTO,
+    LEVELS,
+    autoChance,
+    compatibleEvents,
+    levelOf,
+    switchCount,
+} from './eventRules.ts'
 import { ModMenu } from './modMenu.ts'
 import './scene2.css'
 import './events.css'
+
+// From this many correct answers on, every transition also swaps the background.
+const BACKGROUND_FROM = 3
 
 // How many extra eye flowers the eyes event shows.
 const EYE_COPIES = 4
@@ -32,7 +44,11 @@ const requestedEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.spli
 // Events that can't overlap (events.json) are dropped: the first one requested wins.
 const activeEvents = compatibleEvents(requestedEvents)
 
-const eventClasses = activeEvents.map((name) => `event-${name}`)
+// Reverse and troll aren't classes here: they're on for a few questions at a time (left below).
+const TIMED_EVENTS = ['reverse', 'troll']
+const eventClasses = activeEvents
+    .filter((name) => !TIMED_EVENTS.includes(name))
+    .map((name) => `event-${name}`)
 
 type Point = { x: number; y: number }
 
@@ -70,8 +86,31 @@ function Scene2({ state, onState }: Scene2Props) {
     const flowerRef = useRef<HTMLImageElement>(null)
     // How many times the mod menu fired each one-shot event (events.json `oneShot`).
     const [fired, setFired] = useState<Record<string, number>>({})
-    const fire = (name: string) =>
+    // Questions left for each event that lasts some questions (events.json `questions`). It counts
+    // down as each new question comes up. The question that starts an event has already come up
+    // by the time it's set, so it counts as the first one.
+    const [left, setLeft] = useState<Record<string, number>>({})
+    const reverseOn = (left.reverse ?? 0) > 0
+    const troll = (left.troll ?? 0) > 0
+    // Questions shown so far, and the question count when each timed event last came up.
+    const asked = useRef(0)
+    const lastAsked = useRef<Record<string, number>>({})
+    useEffect(() => {
+        asked.current += 1
+        setLeft((counts) =>
+            Object.fromEntries(
+                Object.entries(counts).map(([name, n]) => [name, Math.max(0, n - 1)])
+            )
+        )
+    }, [state.question.id])
+    // How many switches the next switch round does (switchCount, from the score it fired at).
+    const [switchTimes, setSwitchTimes] = useState(1)
+    const fire = (name: string, score = state.score) => {
+        if (name === 'switch') setSwitchTimes(switchCount(score))
         setFired((counts) => ({ ...counts, [name]: (counts[name] ?? 0) + 1 }))
+    }
+    // How far the session has got: the escalation level (events.json `levels`).
+    const level = levelOf(state.score)
     const copyRefs = useRef<(HTMLImageElement | null)[]>([])
 
     // Places the eyes event's copies once, measured against the real screen and flower size.
@@ -86,10 +125,46 @@ function Scene2({ state, onState }: Scene2Props) {
         })
     }, [])
 
-    const troll = activeEvents.includes('troll')
+    // From the stage on (troll.json), the face replaces the eye flower and everything vibrates;
+    // from the spin level, the face also turns.
+    const face = troll && state.score >= TROLL_STAGE.from
+    const spin = face && state.score >= TROLL_SPIN.from
+    // When each auto event last came up, for its cooldown.
+    const lastAuto = useRef<Record<string, number>>({})
+    // Each correct answer rolls every auto event that's switched on (events.json `auto`), so they
+    // come up by themselves more often as the score grows.
+    const autoFire = (score: number) => {
+        const running = [
+            ...activeEvents,
+            ...(reverseOn ? ['reverse'] : []),
+            ...(troll ? ['troll'] : []),
+        ]
+        for (const [
+            name,
+            { from, cooldown = 0, cooldownQuestions = 0, every, questions },
+        ] of Object.entries(AUTO.events)) {
+            if (!activeEvents.includes(name) || score < from) continue
+            if (Date.now() - (lastAuto.current[name] ?? -Infinity) < cooldown * 1000) continue
+            if (asked.current - (lastAsked.current[name] ?? -Infinity) < cooldownQuestions) continue
+            // Not alongside an event it can't run with (events.json `incompatible`).
+            const others = running.filter((other) => other !== name)
+            if (!compatibleEvents([...others, name]).includes(name)) continue
+            if (Math.random() < autoChance(score, every)) {
+                lastAuto.current[name] = Date.now()
+                lastAsked.current[name] = asked.current
+                if (questions) {
+                    const [low, high] = questions
+                    const count = low + Math.floor(Math.random() * (high - low + 1))
+                    setLeft((counts) => ({ ...counts, [name]: count }))
+                } else {
+                    fire(name, score)
+                }
+            }
+        }
+    }
     // The side score flowers: eye flowers with the circles event, troll faces if troll is on too.
     const circleSrc = activeEvents.includes('circles')
-        ? troll
+        ? face
             ? TROLL_FACE
             : '/img/scene2/flowereye.png'
         : '/img/scene2/flower.png'
@@ -98,7 +173,11 @@ function Scene2({ state, onState }: Scene2Props) {
 
     const onExpire = useEffectEvent(() =>
         fetchState().then((next) => {
-            transition.start()
+            transition.start(() => {
+                if (next.scene !== 'end' && next.score >= BACKGROUND_FROM) {
+                    changeBackground(sceneRef.current!)
+                }
+            })
             onState(next)
         })
     )
@@ -111,7 +190,18 @@ function Scene2({ state, onState }: Scene2Props) {
 
     return (
         <>
-            <div className={['scene', ...eventClasses].join(' ')} id="scene2" ref={sceneRef}>
+            <div
+                className={[
+                    'scene',
+                    ...eventClasses,
+                    reverseOn && 'event-reverse',
+                    troll && 'event-troll',
+                ]
+                    .filter(Boolean)
+                    .join(' ')}
+                id="scene2"
+                ref={sceneRef}
+            >
                 {/* Heat-haze distortion for the unearned side flowers (scene2.css): noise that
                     keeps changing, used to push the image's pixels around. */}
                 <svg className="svg-filters" aria-hidden="true">
@@ -137,25 +227,37 @@ function Scene2({ state, onState }: Scene2Props) {
                         className="eye-copy"
                         src="/img/scene2/flowereye.png"
                         alt=""
+                        style={i < LEVELS.eyes[level] ? undefined : { display: 'none' }}
                     />
                 ))}
                 <img
                     id="eye-flower"
                     ref={flowerRef}
-                    src={troll ? TROLL_FACE : '/img/scene2/flowereye.png'}
+                    className={
+                        [face && 'vibrate', spin && 'spin'].filter(Boolean).join(' ') || undefined
+                    }
+                    src={face ? TROLL_FACE : '/img/scene2/flowereye.png'}
                     alt=""
                 />
-                {troll && <TrollHands key={`troll-hands-${state.question.id}`} />}
+                {troll && <TrollHands key={`troll-hands-${state.question.id}`} stage={face} />}
                 {/* Holds the elements; the petals event turns it like a wheel. Outside Board, so the
                 turning carries on across questions. */}
                 <div className="petals">
                     <Board
                         key={state.question.id}
                         question={state.question}
+                        copies={LEVELS.copies[level]}
+                        buds={LEVELS.buds[level]}
+                        animated={LEVELS.animated[level]}
                         onSubmit={(answer) =>
                             submitAnswer(answer).then((next) => {
                                 if (next.scene !== 'end' && next.score > state.score) {
-                                    transition.start()
+                                    transition.start(() => {
+                                        if (next.score >= BACKGROUND_FROM) {
+                                            changeBackground(sceneRef.current!)
+                                        }
+                                        autoFire(next.score)
+                                    })
                                 }
                                 onState(next)
                             })
@@ -170,15 +272,12 @@ function Scene2({ state, onState }: Scene2Props) {
                 </div>
                 <Popups enabled={activeEvents.includes('popups')} trigger={fired.popups ?? 0} />
                 <Foxy enabled={activeEvents.includes('foxy')} trigger={fired.foxy ?? 0} />
-                <Jumpscare
-                    enabled={activeEvents.includes('jumpscare')}
-                    trigger={fired.jumpscare ?? 0}
-                />
+                <Jumpscare trigger={fired.jumpscare ?? 0} />
                 <Flash enabled={activeEvents.includes('flash')} trigger={fired.flash ?? 0} />
-                <Reverse enabled={activeEvents.includes('reverse')} sceneRef={sceneRef} />
+                <Reverse enabled={reverseOn} sceneRef={sceneRef} score={state.score} />
                 <QuestionSwitch
-                    enabled={activeEvents.includes('switch')}
                     trigger={fired.switch ?? 0}
+                    times={switchTimes}
                     sceneRef={sceneRef}
                     onState={onState}
                 />
@@ -195,7 +294,7 @@ function Scene2({ state, onState }: Scene2Props) {
                 </div>
             </div>
             {/* Outside #scene2, so they don't fade in, turn or shake with the scene. */}
-            <Cursor />
+            <Cursor score={state.score} />
             {ModMenu && (
                 <Suspense>
                     <ModMenu onFire={fire} />

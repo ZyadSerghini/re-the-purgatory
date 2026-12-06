@@ -1,11 +1,9 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react'
 import type { GameState } from '../../../shared/types.ts'
 import { fetchImages, skipQuestion } from '../../api.ts'
+import { switchBackground } from './background.ts'
 import { fireOnce } from './fireOnce.ts'
 
-// Turning the switch event on switches the question a random number of times in this range.
-const MIN_SWITCHES = 1
-const MAX_SWITCHES = 3
 // Length of the glitch on each switch, and the pause between switches when there are several.
 const GLITCH_MS = 220
 const FRENZY_GAP_MS = 180
@@ -33,17 +31,6 @@ function glitch(scene: HTMLElement) {
     )
 }
 
-/** Swaps the scene's background for another one from public/img/backgrounds. */
-function switchBackground(scene: HTMLElement, backgrounds: string[]) {
-    const current = getComputedStyle(scene).backgroundImage
-    const others = backgrounds.filter((file) => !current.includes(`/${file}`))
-    if (!others.length) return
-    const next = others[Math.floor(Math.random() * others.length)]
-    scene.style.backgroundImage = `url('/img/backgrounds/${next}')`
-    // Picks Submit's colours for it (scene2.css).
-    scene.dataset.background = next
-}
-
 /**
  * Switches the question and the background `times` times, each with a glitch; several
  * switches come in a frenzy,
@@ -69,25 +56,23 @@ async function switchQuestions(
 }
 
 type QuestionSwitchProps = {
-    enabled: boolean
-    /** Goes up each time the mod menu fires the event: one round of switches per press. */
+    /** Goes up each time the event comes up (Scene2.tsx decides when): one round per step. */
     trigger: number
+    /** How many switches this round does. */
+    times: number
     sceneRef: RefObject<HTMLDivElement | null>
     onState: (state: GameState) => void
 }
 
 /**
- * The switch event: once when turned on, switches the question and the background 1 to 3 times
- * (random). The last background stays.
+ * The switch event: switches the question and the background `times` times when `trigger` goes up.
+ * The last background stays.
  */
-function QuestionSwitch({ enabled, trigger, sceneRef, onState }: QuestionSwitchProps) {
+function QuestionSwitch({ trigger, times, sceneRef, onState }: QuestionSwitchProps) {
     const run = useEffectEvent((stopped: () => boolean) => {
-        const times = MIN_SWITCHES + Math.floor(Math.random() * (MAX_SWITCHES - MIN_SWITCHES + 1))
         switchQuestions(times, sceneRef.current!, onState, stopped)
     })
 
-    // Once when turned on, and once per press in the mod menu (trigger > 0).
-    useEffect(() => fireOnce(enabled, run), [enabled])
     useEffect(() => fireOnce(trigger > 0, run), [trigger])
 
     return null

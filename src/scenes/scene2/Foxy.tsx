@@ -137,16 +137,9 @@ function Foxy({ enabled, trigger }: FoxyProps) {
         sound.play().catch(show)
     }
 
-    // Turning the foxy event on triggers it once, as soon as the GIF and sound are loaded.
-    // A timer (not a direct call) so the cleanup cancels it when React's dev mode runs this twice.
+    // Only when the game calls it (events.json `auto`) or the mod menu fires it, never by being
+    // switched on, so it can't play twice in a row.
     const onReady = useEffectEvent(jumpscare)
-    useEffect(() => {
-        if (!enabled || !assets) return
-        const timeout = setTimeout(onReady, 0)
-        return () => clearTimeout(timeout)
-    }, [enabled, assets])
-
-    // Once per press in the mod menu.
     useEffect(() => fireOnce(trigger > 0, () => onReady()), [trigger])
 
     // Dev-only shortcut: F summons Foxy, unless you're typing in a text field (each new question

@@ -12,16 +12,18 @@ type PlacedProps = {
     slot: Slot
     /** Marks a slot added by an event: a clones copy, a buds flower or the troll text. */
     extra?: 'clone' | 'bud' | 'troll'
+    /** Shakes and spins while the shake and rotate events are on (events.css, `.slot.live`). */
+    live?: boolean
     children: ReactNode
 }
 
-function Placed({ slot, extra, children }: PlacedProps) {
+function Placed({ slot, extra, live, children }: PlacedProps) {
     // Inherited by every layer below.
     const randomStyle = useRandomStyle()
 
     return (
         <div
-            className={extra ? `slot ${extra}` : 'slot'}
+            className={['slot', extra, live && 'live'].filter(Boolean).join(' ')}
             style={{ ...slotStyle(slot), ...randomStyle }}
         >
             <div className="bob">

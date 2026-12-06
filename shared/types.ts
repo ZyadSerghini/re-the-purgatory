@@ -6,6 +6,8 @@ export type QuestionEntry = {
     image?: string
     /** Restricts the question to one scene. Omitted: shared by every scene. */
     scene?: number
+    /** The answer is worked out per player by the server (server/api.ts), so `answer` is unused. */
+    derived?: 'previousFirstWord' | 'wrongAnswers' | 'rightAnswers'
 }
 
 /** What the browser receives: never the answer. */

@@ -24,7 +24,7 @@
     --shake: scene2-event-shake 400ms steps(2, end) infinite;
 }
 
-#scene2.event-shake .element,
+#scene2.event-shake .slot.live .element,
 #scene2.event-shake .troll-hand {
     animation: var(--shake);
     /* random start per element (--phase from randomStyle.ts) */
@@ -61,7 +61,7 @@
 
 /* Rotate: each element spins on itself, clockwise or anticlockwise at random
    (--direction from randomStyle.ts), starting at a random angle (--phase). */
-#scene2.event-rotate .spin {
+#scene2.event-rotate .slot.live .spin {
     animation: scene2-event-rotate 8s linear infinite;
     animation-delay: calc(var(--phase, 0) * -8s);
 }
@@ -305,6 +305,36 @@
 
 #scene2 .troll-hand.right {
     left: calc(50% + var(--flower-size) * 0.3);
+}
+
+/* The countdown (Troll.tsx) sits a bit lower and wider than its slot, so it can be read. */
+#scene2 .slot.troll {
+    margin-top: 3vh;
+}
+
+#scene2 .troll-text {
+    max-width: 90vw;
+}
+
+/* From the troll stage (troll.json `stage`): the hands and the face vibrate, with the shake
+   keyframes, each on its own phase. From the spin level (`spin`) the face also turns; it has its
+   own animation, so both are listed in its `animation`. */
+#scene2 .troll-hand.vibrate,
+#scene2 #eye-flower.vibrate {
+    animation: var(--shake);
+    animation-delay: calc(var(--phase, 0) * -400ms);
+    transform: translate(var(--shake-x), var(--shake-y));
+}
+
+#scene2 #eye-flower.spin {
+    animation: var(--shake), scene2-troll-spin 8s linear infinite;
+    animation-delay: 0s, 0s;
+}
+
+@keyframes scene2-troll-spin {
+    to {
+        rotate: 360deg;
+    }
 }
 
 /* Flash (Flash.tsx): the hand with the camera, moved around by its animations. Placed and

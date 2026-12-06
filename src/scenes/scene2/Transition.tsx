@@ -14,6 +14,8 @@ export function useTransition() {
     // The GIF on screen, keyed so each transition restarts the animation; null between them.
     const [shown, setShown] = useState<{ id: number; file: string } | null>(null)
     const next = useRef<{ files: string[]; file: string } | null>(null)
+    // Runs once the GIF on screen has finished, so nothing else plays over it.
+    const afterwards = useRef<(() => void) | null>(null)
 
     const preloadNext = (files: string[]) => {
         const file = pick(files)
@@ -31,9 +33,11 @@ export function useTransition() {
         }
     }, [])
 
-    const start = () => {
-        if (!next.current) return
+    // `then` runs when this transition ends (at once if there's no GIF to show).
+    const start = (then?: () => void) => {
+        if (!next.current) return then?.()
         const { files, file } = next.current
+        afterwards.current = then ?? null
         setShown((current) => ({ id: (current?.id ?? 0) + 1, file }))
         preloadNext(files)
     }
@@ -44,7 +48,11 @@ export function useTransition() {
             className="transition"
             src={gifUrl(shown.file)}
             alt=""
-            onAnimationEnd={() => setShown(null)}
+            onAnimationEnd={() => {
+                setShown(null)
+                afterwards.current?.()
+                afterwards.current = null
+            }}
         />
     )
     return { start, overlay }

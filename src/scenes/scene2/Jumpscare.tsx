@@ -10,7 +10,6 @@ const SOUND = '/sounds/jumpscare.mp3'
 const FOXY = 'foxy.gif'
 
 type JumpscareProps = {
-    enabled: boolean
     /** Goes up each time the mod menu fires the event: one jumpscare per press. */
     trigger: number
 }
@@ -20,7 +19,7 @@ type JumpscareProps = {
  * background exactly while jumpscare.mp3 plays (MAX_DURATION_MS at most), starting from its
  * first frame. Over the background, under the question and the flower (events.css).
  */
-function Jumpscare({ enabled, trigger }: JumpscareProps) {
+function Jumpscare({ trigger }: JumpscareProps) {
     // Object URL of the image on screen (fresh each time, so it starts from its first frame),
     // or null.
     const [image, setImage] = useState<string | null>(null)
@@ -57,8 +56,8 @@ function Jumpscare({ enabled, trigger }: JumpscareProps) {
         })
     })
 
-    // Once when turned on, and once per press in the mod menu.
-    useEffect(() => fireOnce(enabled, run), [enabled])
+    // Only when the game calls it (events.json `auto`) or the mod menu fires it, never by being
+    // switched on, so it can't play twice in a row.
     useEffect(() => fireOnce(trigger > 0, run), [trigger])
 
     return image && <div className="jumpscare" style={{ backgroundImage: `url('${image}')` }} />

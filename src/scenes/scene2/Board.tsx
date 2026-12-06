@@ -6,38 +6,42 @@ import Placed from './Placed.tsx'
 const KINDS = ['question', 'input', 'submit'] as const
 type Kind = (typeof KINDS)[number]
 
-// How many copies of each element the clones event adds.
-const CLONES: Record<Kind, number> = { question: 1, input: 2, submit: 2 }
-
-// How many small eye flowers the buds event adds, in any of the 8 spots (8 at most).
-const BUDS = 8
-
-type Placement = { kind: Kind | 'bud'; slot: Slot; extra?: 'clone' | 'bud' }
+// Small eye flowers for the buds event sit in any of the 8 spots.
+type Placement = { kind: Kind | 'bud'; slot: Slot; extra?: 'clone' | 'bud'; live: boolean }
 
 /**
- * The originals in 3 random non-neighbour slots; `clones[kind]` copies of each element in the
- * 5 slots left free (past 5 in total, a random 5 are kept); and `buds` small eye flowers in
- * any slots, so a bud can share a slot with an original or a clone.
+ * The originals in 3 random non-neighbour slots; `copies` extra copies of the elements (round
+ * robin over the kinds) in the slots left free (a random few when there are more than fit); and
+ * `buds` small eye flowers in any slots, so a bud can share a slot with an original or a copy.
+ * The first `animated` elements (originals first) shake and spin; buds always do.
  */
-function placeElements(clones: Record<Kind, number>, buds: number): Placement[] {
+function placeElements(copies: number, buds: number, animated: number): Placement[] {
     const taken = pickSlots(KINDS.length)
     const originals = KINDS.map((kind, i) => ({ kind, slot: taken[i] }))
-    const copies = KINDS.flatMap((kind) => Array<Kind>(clones[kind]).fill(kind)).sort(
+    const kinds = Array.from({ length: copies }, (_, i) => KINDS[i % KINDS.length]).sort(
         () => Math.random() - 0.5
     )
     const free = freeSlots(taken)
-    const placedCopies = copies
+    const placedCopies = kinds
         .slice(0, free.length)
         .map((kind, i) => ({ kind, slot: free[i], extra: 'clone' as const }))
+    const elements = [...originals, ...placedCopies].map((placement, i) => ({
+        ...placement,
+        live: i < animated,
+    }))
     const placedBuds = freeSlots([])
         .slice(0, buds)
-        .map((slot) => ({ kind: 'bud' as const, slot, extra: 'bud' as const }))
-    return [...originals, ...placedCopies, ...placedBuds]
+        .map((slot) => ({ kind: 'bud' as const, slot, extra: 'bud' as const, live: true }))
+    return [...elements, ...placedBuds]
 }
 
 type BoardProps = {
     question: PublicQuestion
     onSubmit: (answer: string) => void
+    /** Extra copies of the elements, buds and animated elements for the current level (events.json). */
+    copies: number
+    buds: number
+    animated: number
 }
 
 /**
@@ -45,8 +49,8 @@ type BoardProps = {
  * Clones and buds are always rendered but only shown by their events (events.css). Clones work
  * like the originals: every input shows the same text, and every Submit sends it.
  */
-function Board({ question, onSubmit }: BoardProps) {
-    const [placements] = useState(() => placeElements(CLONES, BUDS))
+function Board({ question, onSubmit, copies, buds, animated }: BoardProps) {
+    const [placements] = useState(() => placeElements(copies, buds, animated))
     const [answer, setAnswer] = useState('')
 
     function handleSubmit(e: React.FormEvent) {
@@ -100,7 +104,7 @@ function Board({ question, onSubmit }: BoardProps) {
         <>
             <form id="answer-form" onSubmit={handleSubmit} />
             {placements.map((placement, i) => (
-                <Placed key={i} slot={placement.slot} extra={placement.extra}>
+                <Placed key={i} slot={placement.slot} extra={placement.extra} live={placement.live}>
                     {render(placement)}
                 </Placed>
             ))}

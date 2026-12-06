@@ -146,8 +146,8 @@ function Flash({ enabled, trigger }: FlashProps) {
         await move('exit', distances.exit)
     })
 
-    // Once when turned on, and once per press in the mod menu.
-    useEffect(() => fireOnce(enabled, run), [enabled])
+    // Only when the game calls it (events.json `auto`) or the mod menu fires it, never by being
+    // switched on, so it can't play twice in a row.
     useEffect(() => fireOnce(trigger > 0, run), [trigger])
 
     // Rendered while the event can run (always on the dev server, for the mod menu's button),
