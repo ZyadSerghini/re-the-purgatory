@@ -37,6 +37,11 @@ const SWITCH_WINDOW_MS = 3000
 // can't be brute-forced.
 const ANSWER_COOLDOWN_MS = 1000
 
+// Against scripts: answers to a question are ignored until it has been shown this long (faster
+// than anyone reads and types), and past MAX_ANSWERS_PER_SECOND answers sent in a second.
+const MIN_ANSWER_MS = 1500
+const MAX_ANSWERS_PER_SECOND = 5
+
 // Scene N is SCENES[N - 1]. Points add up across scenes: `pointsToWin` is the total
 // needed by the end of that scene. Outro lines are sent only once the scene is won,
 // so they can't be read ahead of time. The last scene's outro ends the game.
@@ -86,6 +91,8 @@ type Session = {
     switchPlan?: { asked: number; at: number; left: number; lastAt?: number }
     /** When the last wrong answer was given (ANSWER_COOLDOWN_MS). */
     wrongAt: number
+    /** When answers were sent in the last second (MAX_ANSWERS_PER_SECOND). */
+    answeredAt: number[]
     /** The open penalty pop-up (penalties.ts). */
     penalty?: Challenge & { lose: number; endsAt: number }
 }
@@ -260,6 +267,7 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
             trollAt: -TROLL_GAP,
             switchedAt: 0,
             wrongAt: 0,
+            answeredAt: [],
         }
         nextQuestion(session)
         sessions.set(newSid, session)
@@ -271,6 +279,7 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
     session.trollAt ??= -TROLL_GAP
     session.switchedAt ??= 0
     session.wrongAt ??= 0
+    session.answeredAt ??= []
     // A penalty pop-up opened before there were several kinds.
     if (session.penalty && !session.penalty.kind) session.penalty = undefined
     // After questions.ts changed, drop progress on questions that no longer exist.
@@ -298,8 +307,19 @@ function closePenalty(session: Session, lose: boolean) {
 /** Whether the troll event holds the current question (no answering it). */
 const trolled = (session: Session) => session.trollAt === session.asked
 
-/** Whether answers are ignored for now, after a wrong one (ANSWER_COOLDOWN_MS). */
-const coolingDown = (session: Session) => Date.now() - session.wrongAt < ANSWER_COOLDOWN_MS
+/**
+ * Whether answers are ignored for now: just after a wrong one (ANSWER_COOLDOWN_MS), too soon
+ * after the question appeared (MIN_ANSWER_MS), or too many in the last second.
+ */
+const coolingDown = (session: Session) => {
+    const now = Date.now()
+    session.answeredAt = [...session.answeredAt.filter((at) => now - at < 1000), now]
+    return (
+        now - session.wrongAt < ANSWER_COOLDOWN_MS ||
+        now - session.askedAt < MIN_ANSWER_MS ||
+        session.answeredAt.length > MAX_ANSWERS_PER_SECOND
+    )
+}
 
 function view(session: Session, durationMs: number, outro?: string[]): GameState {
     if (isOver(session)) return { scene: 'end', outro: SCENES[SCENES.length - 1].outro }
