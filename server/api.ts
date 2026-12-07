@@ -97,6 +97,8 @@ type Session = {
     answeredAt: number[]
     /** The open penalty pop-up (penalties.ts). */
     penalty?: Challenge & { lose: number; openedAt: number; endsAt: number }
+    /** PENALTIES indexes already opened: each opens once a game, failed or not. */
+    opened: number[]
 }
 
 // In memory: all progress resets when the server process restarts. Kept on globalThis so it
@@ -231,13 +233,15 @@ function award(session: Session, troll: boolean): string[] | undefined {
     if (scoreOf(session) < pointsToWin) {
         nextQuestion(session)
         const penalty = PENALTIES.find(
-            ({ scene, at }) =>
+            ({ scene, at }, index) =>
                 scene === session.scene &&
+                !session.opened.includes(index) &&
                 (at === 'last'
                     ? scoreOf(session) === pointsToWin - 1
                     : sceneAnswers(session) === at)
         )
         if (penalty) {
+            session.opened.push(PENALTIES.indexOf(penalty))
             openPenalty(session, penalty)
         } else {
             // No events with a penalty pop-up.
@@ -272,6 +276,7 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
             switchedAt: 0,
             wrongAt: 0,
             answeredAt: [],
+            opened: [],
         }
         nextQuestion(session)
         sessions.set(newSid, session)
@@ -284,6 +289,7 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
     session.switchedAt ??= 0
     session.wrongAt ??= 0
     session.answeredAt ??= []
+    session.opened ??= []
     // A penalty pop-up opened before there were several kinds, or before `openedAt`.
     if (session.penalty && !(session.penalty.kind && session.penalty.openedAt)) {
         session.penalty = undefined
@@ -497,7 +503,7 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             const score = outroOf
                 ? SCENES[scene - 1].pointsToWin
                 : Math.max(Number(req.body?.score) || 0, previousTarget)
-            Object.assign(session, { scene, solved: [], lost: 0, penalty: undefined })
+            Object.assign(session, { scene, solved: [], lost: 0, penalty: undefined, opened: [] })
             nextQuestion(session)
             let outro: string[] | undefined
             while (session.solved.length < score && session.scene === scene) {

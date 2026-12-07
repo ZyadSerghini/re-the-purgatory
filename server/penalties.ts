@@ -1,8 +1,9 @@
 // Penalty pop-ups: on reaching `at` right answers in `scene` (not counting earlier scenes), a
 // pop-up asks for its challenge's answer. Not answered right within `seconds`, it takes away
 // `lose` points. Except the button: pressing it takes them, leaving it alone for `seconds` is
-// safe. The level (right answers) never goes down. `at: 'last'` instead opens each time a right
-// answer leaves the score one point short of the scene's target.
+// safe. The level (right answers) never goes down. `at: 'last'` instead opens the first time a right
+// answer leaves the score one point short of the scene's target. Each opens once a game, even
+// failed.
 export const PENALTIES: {
     scene: number
     at: number | 'last'
@@ -12,7 +13,7 @@ export const PENALTIES: {
 }[] = [
     { scene: 2, at: 5, lose: 3, seconds: 10, challenge: colorChallenge },
     { scene: 2, at: 10, lose: 5, seconds: 15, challenge: sentenceChallenge },
-    { scene: 2, at: 20, lose: 10, seconds: 10, challenge: () => ({ kind: 'button' }) },
+    { scene: 2, at: 20, lose: 15, seconds: 10, challenge: () => ({ kind: 'button' }) },
     { scene: 2, at: 'last', lose: 5, seconds: 10, challenge: () => ({ kind: 'spam' }) },
 ]
 
