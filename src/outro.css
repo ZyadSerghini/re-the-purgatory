@@ -9,6 +9,10 @@
     font-family: simbio;
 }
 
+#outro.scene1 .outro-line {
+    margin: 0.5rem 0;
+}
+
 .outro-line {
     font-size: 5rem;
     opacity: 0;
