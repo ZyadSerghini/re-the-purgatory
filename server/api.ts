@@ -4,7 +4,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import questions from './questions.ts'
 import { poisonQuestion } from './antiCheat.ts'
-import { PENALTIES, challengeAnswer, type Challenge } from './penalties.ts'
+import { PENALTIES, SPAM_MIN_MS, challengeAnswer, type Challenge } from './penalties.ts'
 import type { GameState } from '../shared/types.ts'
 import eventRules from '../src/scenes/scene2/events.json' with { type: 'json' }
 import { MID_QUESTION, autoChance, switchCount } from '../src/scenes/scene2/eventRules.ts'
@@ -44,7 +44,8 @@ const MAX_ANSWERS_PER_SECOND = 5
 
 // Scene N is SCENES[N - 1]. Points add up across scenes: `pointsToWin` is the total
 // needed by the end of that scene. Outro lines are sent only once the scene is won,
-// so they can't be read ahead of time. The last scene's outro ends the game.
+// so they can't be read ahead of time. The last scene's outro ends the game: its last line
+// shows alone, after the others (Ending in src/Outro.tsx).
 const SCENES = [
     {
         pointsToWin: 5,
@@ -57,9 +58,10 @@ const SCENES = [
     {
         pointsToWin: 30,
         outro: [
-            'Scene 2 placeholder one.',
-            'Scene 2 placeholder two.',
-            'Scene 2 placeholder three.',
+            "You are more resilient than what I thought, I'll give you that.",
+            "You might have beaten me this time but I'll always be here to torment you.",
+            'I am everything you hate. I am everything you find disgusting. I am you.',
+            'WOPS{ILOVETHEWORLDANDEVERYTHINGINIT}',
         ],
     },
 ]
@@ -94,7 +96,7 @@ type Session = {
     /** When answers were sent in the last second (MAX_ANSWERS_PER_SECOND). */
     answeredAt: number[]
     /** The open penalty pop-up (penalties.ts). */
-    penalty?: Challenge & { lose: number; endsAt: number }
+    penalty?: Challenge & { lose: number; openedAt: number; endsAt: number }
 }
 
 // In memory: all progress resets when the server process restarts. Kept on globalThis so it
@@ -229,7 +231,11 @@ function award(session: Session, troll: boolean): string[] | undefined {
     if (scoreOf(session) < pointsToWin) {
         nextQuestion(session)
         const penalty = PENALTIES.find(
-            ({ scene, at }) => scene === session.scene && sceneAnswers(session) === at
+            ({ scene, at }) =>
+                scene === session.scene &&
+                (at === 'last'
+                    ? scoreOf(session) === pointsToWin - 1
+                    : sceneAnswers(session) === at)
         )
         if (penalty) {
             openPenalty(session, penalty)
@@ -278,8 +284,10 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
     session.switchedAt ??= 0
     session.wrongAt ??= 0
     session.answeredAt ??= []
-    // A penalty pop-up opened before there were several kinds.
-    if (session.penalty && !session.penalty.kind) session.penalty = undefined
+    // A penalty pop-up opened before there were several kinds, or before `openedAt`.
+    if (session.penalty && !(session.penalty.kind && session.penalty.openedAt)) {
+        session.penalty = undefined
+    }
     // After questions.ts changed, drop progress on questions that no longer exist.
     session.solved = session.solved.filter((id) => id < questions.length)
     // A penalty pop-up that ran out takes its points (not the button, which was left alone); the
@@ -297,7 +305,8 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
 
 /** Opens a penalty pop-up. Its countdown starts now: the browser shows it right away. */
 function openPenalty(session: Session, { challenge, lose, seconds }: (typeof PENALTIES)[number]) {
-    session.penalty = { ...challenge(), lose, endsAt: Date.now() + seconds * 1000 }
+    const now = Date.now()
+    session.penalty = { ...challenge(), lose, openedAt: now, endsAt: now + seconds * 1000 }
 }
 
 /** Closes the penalty pop-up, taking its points if `lose`; the question then gets its full time. */
@@ -349,7 +358,7 @@ function view(session: Session, durationMs: number, outro?: string[]): GameState
                 ? { kind: 'sentence', sentence: poisonQuestion(penalty.sentence) }
                 : penalty.kind === 'color'
                   ? { kind: 'color', word: penalty.word, color: penalty.color }
-                  : { kind: 'button' }),
+                  : { kind: penalty.kind }),
             lose: penalty.lose,
             expiresIn: penalty.endsAt - Date.now(),
         },
@@ -430,6 +439,17 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
         const expected = session.penalty && challengeAnswer(session.penalty)
         if (expected) {
             closePenalty(session, !isCheat(answer) && normalize(answer) !== normalize(expected))
+        }
+        res.json(view(session, durationMs))
+    })
+
+    // The spam challenge's bar was filled: it closes without taking points (not before
+    // SPAM_MIN_MS).
+    api.post('/penalty/spam', (req, res) => {
+        const session = sessionOf(req, res)
+        const { penalty } = session
+        if (penalty?.kind === 'spam' && Date.now() - penalty.openedAt >= SPAM_MIN_MS) {
+            closePenalty(session, false)
         }
         res.json(view(session, durationMs))
     })
@@ -519,7 +539,8 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             const { penalty } = session
             res.json({
                 answer: penalty
-                    ? (challengeAnswer(penalty) ?? "(don't press the button)")
+                    ? (challengeAnswer(penalty) ??
+                      (penalty.kind === 'button' ? "(don't press the button)" : '(spam F)'))
                     : answerOf(session),
             })
         })

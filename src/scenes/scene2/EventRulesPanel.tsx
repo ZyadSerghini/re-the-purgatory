@@ -57,7 +57,7 @@ function EventRulesPanel({
         () => localStorage.getItem(SHOW_ANSWER_KEY) === 'on'
     )
     const [answer, setAnswer] = useState('')
-    const [penalties, setPenalties] = useState<{ at: number; kind: string }[]>([])
+    const [penalties, setPenalties] = useState<{ at: number | 'last'; kind: string }[]>([])
 
     useEffect(() => {
         if (showAnswer) fetchAnswer().then((res) => setAnswer(res.answer))
@@ -196,7 +196,7 @@ function EventRulesPanel({
                         <button
                             key={at}
                             type="button"
-                            title={`Level ${at}`}
+                            title={at === 'last' ? 'One point from winning' : `Level ${at}`}
                             onClick={() => openPenalty(index).then(onState)}
                         >
                             ▶ {kind}

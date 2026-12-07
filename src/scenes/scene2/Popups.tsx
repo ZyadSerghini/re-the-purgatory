@@ -13,22 +13,23 @@ type Popup = { id: number; src: string; style: CSSProperties }
 // Where a pop-up's center can land, in % of the screen.
 const randomPercent = () => 15 + Math.random() * 70
 
-// Room kept between a pop-up and the troll countdown, for the pop-ups' wobble (events.css).
-const TROLL_TEXT_MARGIN = 12
+// What pop-ups must not cover: the troll countdown (Troll.tsx) and the spam challenge
+// (PenaltyPopup.tsx). And the room kept around it, for the pop-ups' wobble (events.css).
+const KEEP_CLEAR = '#scene2 .troll-text, #scene2 .penalty-spam'
+const KEEP_CLEAR_MARGIN = 12
 
 /**
- * Keeps a pop-up off the troll countdown (Troll.tsx), so it can still be read: once its image
- * has loaded (its real size), it moves to new random spots until it's clear, or hides if none
- * is found.
+ * Keeps a pop-up off KEEP_CLEAR, so it can still be read: once its image has loaded (its real
+ * size), it moves to new random spots until it's clear, or hides if none is found.
  */
-function clearTrollText(e: SyntheticEvent<HTMLImageElement>) {
-    const text = document.querySelector('#scene2 .troll-text')
+function keepClear(e: SyntheticEvent<HTMLImageElement>) {
+    const text = document.querySelector(KEEP_CLEAR)
     if (!text) return
     const popup = e.currentTarget.parentElement!
     const covers = () => {
         const a = popup.getBoundingClientRect()
         const b = text.getBoundingClientRect()
-        const m = TROLL_TEXT_MARGIN
+        const m = KEEP_CLEAR_MARGIN
         return (
             a.right + m > b.left &&
             a.left - m < b.right &&
@@ -123,7 +124,7 @@ function Popups({ enabled, intervalMs, swarm, trigger }: PopupsProps) {
 
     return popups.map(({ id, src, style }) => (
         <div key={id} className="popup" style={style}>
-            <img src={src} alt="" onLoad={clearTrollText} />
+            <img src={src} alt="" onLoad={keepClear} />
             <button
                 className="popup-close"
                 type="button"

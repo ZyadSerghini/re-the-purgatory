@@ -15,6 +15,59 @@
     animation: fade-in 1.5s ease forwards;
 }
 
+/* The game's ending (App.tsx): scene 2 fades to black, all but its eye flower (copied on top,
+   at the same spot), then the lines appear under the eye, small and close together. */
+.to-black {
+    position: fixed;
+    inset: 0;
+    /* Over everything but the custom cursor (events.css). */
+    z-index: 10000;
+    animation: to-black ease forwards;
+}
+
+@keyframes to-black {
+    from {
+        background-color: transparent;
+    }
+    to {
+        background-color: black;
+    }
+}
+
+.ending-eye {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    height: var(--flower-size);
+}
+
+#outro.ending {
+    font-family: 'Times New Roman', Times, serif;
+    justify-content: flex-start;
+    padding-top: calc(50vh + var(--flower-size) / 2 + 1rem);
+}
+
+/* Then everything fades to black and the final line shows alone (timing in Outro.tsx). */
+.ending-finale {
+    position: fixed;
+    inset: 0;
+    /* Over the lines, which their fade-in animation puts on a layer of their own. */
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: black;
+    opacity: 0;
+    animation: fade-in ease forwards;
+}
+
+#outro.ending .outro-line {
+    margin: 0.2rem 0;
+    font-size: 2rem;
+    line-height: 1.2;
+}
+
 /* Fade to white before the next scene (timing in Outro.tsx). */
 .to-white {
     position: fixed;

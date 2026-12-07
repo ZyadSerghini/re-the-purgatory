@@ -92,16 +92,18 @@ type FoxyProps = {
     enabled: boolean
     /** Goes up each time the mod menu fires the event: one jumpscare per press. */
     trigger: number
+    /** Plays the jumpscare over and over while true (the spam challenge, PenaltyPopup.tsx). */
+    loop: boolean
 }
 
-function Foxy({ enabled, trigger }: FoxyProps) {
+function Foxy({ enabled, trigger, loop }: FoxyProps) {
     const [assets, setAssets] = useState<Assets | null>(null)
     // Object URL of the GIF on screen, or null.
     const [showing, setShowing] = useState<string | null>(null)
     const soundRef = useRef<HTMLAudioElement | null>(null)
 
     // Loaded when the event is on, and always on the dev server for the F shortcut below.
-    const load = enabled || import.meta.env.DEV
+    const load = enabled || loop || import.meta.env.DEV
     useEffect(() => {
         if (!load) return
         let cancelled = false
@@ -141,6 +143,11 @@ function Foxy({ enabled, trigger }: FoxyProps) {
     // switched on, so it can't play twice in a row.
     const onReady = useEffectEvent(jumpscare)
     useEffect(() => fireOnce(trigger > 0, () => onReady()), [trigger])
+
+    // Looping: once loaded, and again each time one ends.
+    useEffect(() => {
+        if (loop && assets && !showing) return fireOnce(true, () => onReady())
+    }, [loop, assets, showing])
 
     // Dev-only shortcut: F summons Foxy, unless you're typing in a text field (each new question
     // focuses the answer box); Shift+F works everywhere and doesn't type anything.

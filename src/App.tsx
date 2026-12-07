@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { GameState } from '../shared/types.ts'
 import { fetchState, setDebugState } from './api.ts'
 import Intro from './Intro.tsx'
-import Outro from './Outro.tsx'
+import Outro, { Ending, EndingEye } from './Outro.tsx'
 import Scene1 from './scenes/scene1/Scene1.tsx'
 import Scene2 from './scenes/scene2/Scene2.tsx'
 import { playSong } from './scenes/scene2/music.ts'
@@ -27,6 +27,9 @@ const initialState = await (debug
 // How long the scene after an outro takes to fade in from white (also in outro.css).
 const FROM_WHITE_MS = 1500
 
+// The game's ending: scene 2 fades to black except its eye flower, then Ending.
+const TO_BLACK_MS = 3000
+
 function App() {
     const [state, setState] = useState(initialState)
     // The outro of the scene just won plays before the next scene; reloading skips it.
@@ -35,6 +38,8 @@ function App() {
     const [intro, setIntro] = useState(initialState.scene === 1)
     // Right after an outro: white behind the next scene while it fades in.
     const [fromWhite, setFromWhite] = useState(false)
+    // The game was just won: scene 2 is fading to black (TO_BLACK_MS) before the ending.
+    const [toBlack, setToBlack] = useState(false)
 
     function endOutro() {
         setOutro(undefined)
@@ -43,11 +48,21 @@ function App() {
     }
 
     function handleState(next: GameState) {
+        if (next.scene === 'end' && state.scene !== 'end') {
+            setToBlack(true)
+            setTimeout(() => {
+                setOutro(next.outro)
+                setState(next)
+            }, TO_BLACK_MS)
+            return
+        }
         setOutro(next.outro)
         setState(next)
     }
 
-    if (state.scene === 'end') return <Outro lines={outro ?? []} />
+    if (state.scene === 'end') {
+        return <Ending lines={outro ?? []} />
+    }
     if (outro) {
         // Scene 1's outro (the next scene is 2) starts Cherry Crush, looping, as it fades out.
         const scene1 = state.scene === 2
@@ -71,6 +86,11 @@ function App() {
         <>
             {fromWhite && <div className="from-white" />}
             {scene}
+            {toBlack && (
+                <div className="to-black" style={{ animationDuration: `${TO_BLACK_MS}ms` }}>
+                    <EndingEye />
+                </div>
+            )}
         </>
     )
 }

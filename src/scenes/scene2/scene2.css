@@ -358,7 +358,6 @@
 }
 
 #scene2 {
-    --flower-size: 40vh;
     /* Distance from the center to the slots: just past the petals */
     --ring-radius: calc(var(--flower-size) / 2 + 3vh);
     font-family: papyrus;
@@ -550,10 +549,92 @@
 
 /* The button pop-up: taller, its text and OK centred in it. */
 #scene2 .penalty-tall {
-    min-height: 20rem;
+    min-height: 14rem;
     justify-content: center;
+    gap: 3rem;
+}
+
+/* After a failed one: the troll face over the points lost. */
+#scene2 .penalty-loser img {
+    height: 10rem;
+}
+
+#scene2 .penalty-loser .penalty-warning {
+    font-size: 2.5rem;
+}
+
+/* The spam challenge: SPAM F over the F key (an arrow bobbing above it) and the bar on its
+   right, filled to --fill (0 to 1). The image pop-ups swarming around it and Foxy, on a loop,
+   play over its dark backdrop but under its box: the backdrop makes no layer of its own. */
+#scene2 .penalty-backdrop:has(.penalty-spam) {
+    z-index: auto;
+}
+
+#scene2 .penalty-spam {
+    position: relative;
+    z-index: 63;
+}
+
+#scene2:has(.penalty-spam) .popup {
+    z-index: 61;
+}
+
+#scene2:has(.penalty-spam) .foxy {
+    z-index: 62;
+}
+
+#scene2 .penalty-spam .penalty-warning {
+    font-size: 3rem;
+}
+
+#scene2 .penalty-spam-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 3rem;
+}
+
+#scene2 .penalty-spam-key {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+#scene2 .penalty-spam-key img:last-child {
+    width: 8rem;
+    transition: scale 60ms;
+}
+
+#scene2 .penalty-spam-key img.pressed {
+    scale: 0.85;
+}
+
+#scene2 .penalty-spam-arrow {
+    width: 3rem;
+    rotate: 90deg;
+    animation: scene2-arrow-bob 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes scene2-arrow-bob {
+    to {
+        translate: 0 0.8rem;
+    }
+}
+
+#scene2 .penalty-spam-bar {
+    display: flex;
+    align-items: flex-end;
+    width: 2rem;
+    height: 11rem;
+    border: 3px solid red;
+}
+
+#scene2 .penalty-spam-bar > div {
+    width: 100%;
+    height: calc(var(--fill) * 100%);
+    background-color: red;
 }
 
 #scene2 .penalty .penalty-ok {
     padding-inline: 3rem;
+    text-transform: uppercase;
 }

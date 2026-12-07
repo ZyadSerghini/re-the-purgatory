@@ -14,14 +14,14 @@ export type QuestionEntry = {
 export type PublicQuestion = Pick<QuestionEntry, 'question' | 'image'> & { id: number }
 
 /**
- * A penalty pop-up (server/penalties.ts): type the colour `word` is written in, or lose `lose`
- * points. `expiresIn` (ms) is missing until the browser starts it with /api/penalty/start.
+ * A penalty pop-up (server/penalties.ts), lost in one try or when `expiresIn` (ms) runs out.
+ * `sentence` is HTML, with the questions' anti-copy trap (server/antiCheat.ts).
  */
-/** `sentence` is HTML, with the questions' anti-copy trap (server/antiCheat.ts). */
 export type PenaltyPopup = (
     | { kind: 'color'; word: string; color: string }
     | { kind: 'sentence'; sentence: string }
     | { kind: 'button' }
+    | { kind: 'spam' }
 ) & { lose: number; expiresIn: number }
 
 export type QuizState = {

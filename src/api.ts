@@ -19,6 +19,9 @@ export const startTroll = () => post('/api/troll', {})
 /** Presses the penalty button (server/penalties.ts): it takes its points. */
 export const pressPenalty = () => post('/api/penalty/press', {})
 
+/** The spam challenge's bar was filled. */
+export const fillSpam = () => post('/api/penalty/spam', {})
+
 export const answerPenalty = (answer: string) => post('/api/penalty/answer', { answer })
 
 /** Swaps the question right away (scene 2's switch event). */
@@ -50,7 +53,7 @@ export const fetchAnswer = (): Promise<{ answer: string }> =>
     fetch('/api/dev/answer').then((res) => res.json())
 
 /** Dev server only: the penalty pop-ups (server/penalties.ts), in order. */
-export const fetchPenalties = (): Promise<{ at: number; kind: string }[]> =>
+export const fetchPenalties = (): Promise<{ at: number | 'last'; kind: string }[]> =>
     fetch('/api/dev/penalties').then((res) => res.json())
 
 /** Dev server only: opens the penalty pop-up at `index` (fetchPenalties) now. */

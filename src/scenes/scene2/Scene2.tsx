@@ -17,7 +17,7 @@ import Jumpscare from './Jumpscare.tsx'
 import Flash from './Flash.tsx'
 import QuestionSwitch from './QuestionSwitch.tsx'
 import Reverse from './Reverse.tsx'
-import PenaltyPopup from './PenaltyPopup.tsx'
+import PenaltyPopup, { LoserPopup } from './PenaltyPopup.tsx'
 import { useTransition } from './Transition.tsx'
 import { changeBackground } from './background.ts'
 import Cursor from './Cursor.tsx'
@@ -148,6 +148,8 @@ function Scene2({ state, onState }: Scene2Props) {
     const reverseOn = (left.reverse ?? 0) > 0
     const troll = (left.troll ?? 0) > 0
     const swarm = (left.swarm ?? 0) > 0
+    // Pop-ups swarm as in the swarm event around the spam challenge (PenaltyPopup.tsx) too.
+    const crowd = swarm || state.penalty?.kind === 'spam'
     const timedOn = Object.keys(left).filter((name) => left[name] > 0)
     // The events running now. The ones lasting a few questions come first, so they win conflicts
     // (events.json `incompatible`) against those always on: troll hides the clones while it lasts.
@@ -166,6 +168,16 @@ function Scene2({ state, onState }: Scene2Props) {
             )
         )
     }, [state.question.id])
+    // Points the last failed penalty pop-up took (the score dropped as it closed), shown by the
+    // loser pop-up until it closes (0: none).
+    const [lostPoints, setLostPoints] = useState(0)
+    const [previous, setPrevious] = useState(state)
+    if (state !== previous) {
+        if (previous.penalty && !state.penalty && state.score < previous.score) {
+            setLostPoints(previous.score - state.score)
+        }
+        setPrevious(state)
+    }
     // How many switches the next switch round does (switchCount, from the score it fired at).
     const [switchTimes, setSwitchTimes] = useState(1)
     const fire = (name: string, switches = switchCount(state.level)) => {
@@ -427,18 +439,22 @@ function Scene2({ state, onState }: Scene2Props) {
                 </div>
                 {/* Troll fills the screen with pop-ups, faster than the popups event. */}
                 <Popups
-                    enabled={activeEvents.includes('popups') || swarm}
+                    enabled={activeEvents.includes('popups') || crowd}
                     intervalMs={
-                        !swarm
+                        !crowd
                             ? POPUP_MS
                             : state.level >= SWARM_FAST_FROM
                               ? SWARM_FAST_POPUP_MS
                               : SWARM_POPUP_MS
                     }
-                    swarm={swarm}
+                    swarm={crowd}
                     trigger={fired.popups ?? 0}
                 />
-                <Foxy enabled={rolls('foxy')} trigger={fired.foxy ?? 0} />
+                <Foxy
+                    enabled={rolls('foxy')}
+                    trigger={fired.foxy ?? 0}
+                    loop={state.penalty?.kind === 'spam'}
+                />
                 <Jumpscare trigger={fired.jumpscare ?? 0} />
                 <Flash enabled={rolls('flash')} trigger={fired.flash ?? 0} />
                 <Reverse enabled={reverseOn} sceneRef={sceneRef} score={state.level} />
@@ -449,6 +465,9 @@ function Scene2({ state, onState }: Scene2Props) {
                     onState={onState}
                 />
                 {state.penalty && <PenaltyPopup penalty={state.penalty} onState={onState} />}
+                {lostPoints > 0 && (
+                    <LoserPopup points={lostPoints} onClose={() => setLostPoints(0)} />
+                )}
                 {transition.overlay}
                 <div className="bottom-float bottom-left" style={columnStyle(half)}>
                     {shapes.slice(0, half).map((lit, i) => (

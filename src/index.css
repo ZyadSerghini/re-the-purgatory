@@ -24,6 +24,8 @@
 }
 
 :root {
+    /* Scene 2's eye flower, also at the game's ending (outro.css). */
+    --flower-size: 40vh;
     font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
     line-height: 1.5;
     font-weight: 400;
