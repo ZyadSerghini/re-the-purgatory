@@ -423,8 +423,8 @@
     object-fit: contain;
     display: block;
     opacity: 0.2;
-    /* Unearned flowers waver like a mirage (SVG filter in Scene2.tsx). */
-    filter: url(#scene2-mirage);
+    /* Unearned flowers waver like a mirage (MirageFilter.tsx). */
+    filter: url(#mirage);
 }
 
 #scene2 .bottom-float img.lit {
@@ -460,13 +460,6 @@
 /* Small eye flower added by the buds event (Board.tsx). */
 #scene2 .bud-flower {
     height: calc(var(--flower-size) * 0.35);
-}
-
-/* Holds SVG filters only: takes no space and shows nothing. */
-#scene2 .svg-filters {
-    position: absolute;
-    width: 0;
-    height: 0;
 }
 
 /* Transition between questions (Transition.tsx), as in v1: shown 500ms, then fades out over

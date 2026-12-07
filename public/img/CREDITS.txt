@@ -27,4 +27,4 @@ pictures/4.jpg: the title card of "Too Many Cooks" (Adult Swim, 2014).
 pictures/13.jpg: the "Dear Channel 13" letter.
 Other pictures, chibis/, insanity/ (converted from GIF), shape.png: supplied by the project owner.
 
-intro/dawg.jpg, scene2/, troll/, popups/, ph.jpg: supplied by the project owner.
+intro/dawg.jpg, eye.jpg, scene2/, troll/, popups/, ph.jpg: supplied by the project owner.

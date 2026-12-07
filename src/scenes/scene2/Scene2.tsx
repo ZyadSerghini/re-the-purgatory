@@ -40,6 +40,7 @@ import { REAL_MODE } from './eventMode.ts'
 import { fadeOutSong, playSong } from './music.ts'
 import './scene2.css'
 import './events.css'
+import MirageFilter from '../../MirageFilter.tsx'
 
 // From this level (right answers in scene 2, lost points included) on, every transition also
 // swaps the background.
@@ -352,22 +353,7 @@ function Scene2({ state, onState }: Scene2Props) {
                 id="scene2"
                 ref={sceneRef}
             >
-                {/* Heat-haze distortion for the unearned side flowers (scene2.css): noise that
-                    keeps changing, used to push the image's pixels around. */}
-                <svg className="svg-filters" aria-hidden="true">
-                    {/* Room around the image, so the stronger push isn't cut off at its edges. */}
-                    <filter id="scene2-mirage" x="-25%" y="-25%" width="150%" height="150%">
-                        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.08" numOctaves="2">
-                            <animate
-                                attributeName="baseFrequency"
-                                dur="1.5s"
-                                values="0.02 0.06; 0.04 0.14; 0.02 0.06"
-                                repeatCount="indefinite"
-                            />
-                        </feTurbulence>
-                        <feDisplacementMap in="SourceGraphic" scale="24" />
-                    </filter>
-                </svg>
+                <MirageFilter />
                 {/* Copies first, so the main flower is drawn over them */}
                 {Array.from({ length: EYE_COPIES }, (_, i) => (
                     <img
