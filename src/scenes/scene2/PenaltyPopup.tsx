@@ -13,7 +13,7 @@ type PenaltyPopupProps = {
 /**
  * A penalty pop-up (server/penalties.ts) over the scene: a colour word written in another
  * colour, to answer with the colour, or a sentence to type out, in one try. Or a button not to
- * press.
+ * press, labelled like one clicked without reading.
  */
 function PenaltyPopup({ penalty, onState }: PenaltyPopupProps) {
     const [answer, setAnswer] = useState('')
@@ -33,13 +33,16 @@ function PenaltyPopup({ penalty, onState }: PenaltyPopupProps) {
     if (penalty.kind === 'button') {
         return (
             <div className="penalty-backdrop">
-                <div className="penalty">
+                <div className="penalty penalty-tall">
+                    <p className="penalty-warning">
+                        Don't press this button or you'll lose {penalty.lose} points!!
+                    </p>
                     <button
-                        className="submit penalty-button"
+                        className="submit penalty-ok"
                         type="button"
                         onClick={() => pressPenalty().then(onState)}
                     >
-                        Don't press this button or you'll lose {penalty.lose} points!!
+                        OK
                     </button>
                 </div>
             </div>

@@ -543,11 +543,17 @@
     text-align: center;
 }
 
-#scene2 .penalty-button {
-    font-size: 1.6rem;
-}
-
 #scene2 .penalty .answer-input,
 #scene2 .penalty .submit {
     padding: 0.4rem 1rem;
+}
+
+/* The button pop-up: taller, its text and OK centred in it. */
+#scene2 .penalty-tall {
+    min-height: 20rem;
+    justify-content: center;
+}
+
+#scene2 .penalty .penalty-ok {
+    padding-inline: 3rem;
 }

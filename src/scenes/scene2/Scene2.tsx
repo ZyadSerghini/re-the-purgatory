@@ -301,7 +301,7 @@ function Scene2({ state, onState }: Scene2Props) {
         ? troll && state.level >= TROLL_CIRCLES_FROM
             ? TROLL_FACE
             : '/img/scene2/flowereye.png'
-        : '/img/scene2/flower.png'
+        : '/img/scene2/flower.webp'
 
     const transition = useTransition()
 
@@ -468,7 +468,12 @@ function Scene2({ state, onState }: Scene2Props) {
             <Cursor score={state.level} />
             {ModMenu && (
                 <Suspense>
-                    <ModMenu onFire={fire} questionId={state.question.id} />
+                    <ModMenu
+                        onFire={fire}
+                        onState={onState}
+                        questionId={state.question.id}
+                        penaltyOpen={!!state.penalty}
+                    />
                 </Suspense>
             )}
         </>

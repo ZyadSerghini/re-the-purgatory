@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
+import type { GameState } from '../../../shared/types.ts'
 import { canOverlap, isPair, keepCompatible, type Pair } from './overlap.ts'
 import {
     fetchAnswer,
     fetchEventRules,
+    fetchPenalties,
+    openPenalty,
     fetchQuestionTime,
     saveEventRules,
     saveQuestionTime,
@@ -33,10 +36,15 @@ const urlOverride = new URLSearchParams(window.location.search).has('events')
  */
 function EventRulesPanel({
     onFire,
+    onState,
     questionId,
+    penaltyOpen,
 }: {
     onFire: (name: string) => void
+    onState: (state: GameState) => void
     questionId: number
+    /** A penalty pop-up is open: its answer shows instead. */
+    penaltyOpen: boolean
 }) {
     const [descriptions, setDescriptions] = useState<Record<string, string> | null>(null)
     const [oneShot, setOneShot] = useState<string[]>([])
@@ -49,13 +57,15 @@ function EventRulesPanel({
         () => localStorage.getItem(SHOW_ANSWER_KEY) === 'on'
     )
     const [answer, setAnswer] = useState('')
+    const [penalties, setPenalties] = useState<{ at: number; kind: string }[]>([])
 
     useEffect(() => {
         if (showAnswer) fetchAnswer().then((res) => setAnswer(res.answer))
-    }, [showAnswer, questionId])
+    }, [showAnswer, questionId, penaltyOpen])
 
     useEffect(() => {
         fetchQuestionTime().then(({ seconds }) => setQuestionTime(String(seconds)))
+        fetchPenalties().then(setPenalties)
         fetchEventRules().then((rules) => {
             setDescriptions(rules.events)
             setOneShot(rules.oneShot)
@@ -180,6 +190,19 @@ function EventRulesPanel({
                         }}
                     />
                 </label>
+                <p className="event-rules-hint">Penalty pop-ups: open one now.</p>
+                <div className="event-rules-mode" role="group" aria-label="Penalty pop-ups">
+                    {penalties.map(({ at, kind }, index) => (
+                        <button
+                            key={at}
+                            type="button"
+                            title={`Level ${at}`}
+                            onClick={() => openPenalty(index).then(onState)}
+                        >
+                            ▶ {kind}
+                        </button>
+                    ))}
+                </div>
                 <div className="event-rules-mode" role="group" aria-label="Mode">
                     <button
                         type="button"

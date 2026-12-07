@@ -1,5 +1,5 @@
 {
-    "face": "/img/troll/haha.png",
+    "face": "/img/troll/haha.webp",
     "lines": [
         "GET FUCKED FOR {seconds} SECONDS LOSER!!11!!11!111",
         "NO QUESTION FOR YOU UNTIL {seconds} SECONDS",
@@ -29,7 +29,7 @@
                 "right": "/img/troll/hands-open-right.png"
             },
             "/img/troll/middle.png",
-            "/img/troll/pointing.png"
+            "/img/troll/pointing.webp"
         ]
     },
     "spin": { "from": 15 },

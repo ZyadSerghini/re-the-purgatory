@@ -45,9 +45,16 @@ export const saveEventRules = (rules: { active: string[]; incompatible: [string,
         body: JSON.stringify(rules),
     })
 
-/** Dev server only: the current question's answer. */
+/** Dev server only: the current question's answer, or the open penalty pop-up's. */
 export const fetchAnswer = (): Promise<{ answer: string }> =>
     fetch('/api/dev/answer').then((res) => res.json())
+
+/** Dev server only: the penalty pop-ups (server/penalties.ts), in order. */
+export const fetchPenalties = (): Promise<{ at: number; kind: string }[]> =>
+    fetch('/api/dev/penalties').then((res) => res.json())
+
+/** Dev server only: opens the penalty pop-up at `index` (fetchPenalties) now. */
+export const openPenalty = (index: number) => post('/api/dev/penalty', { index })
 
 /** Dev server only: how long each question stays, in seconds. */
 export const fetchQuestionTime = (): Promise<{ seconds: number }> =>

@@ -232,9 +232,7 @@ function award(session: Session, troll: boolean): string[] | undefined {
             ({ scene, at }) => scene === session.scene && sceneAnswers(session) === at
         )
         if (penalty) {
-            const { challenge, lose, seconds } = penalty
-            // Its countdown starts now: the browser shows it right away.
-            session.penalty = { ...challenge(), lose, endsAt: Date.now() + seconds * 1000 }
+            openPenalty(session, penalty)
         } else {
             // No events with a penalty pop-up.
             rollEvents(session, troll)
@@ -295,6 +293,11 @@ function getSession(req: Request, res: Response, durationMs: number, troll: bool
         rollEvents(session, troll)
     }
     return session
+}
+
+/** Opens a penalty pop-up. Its countdown starts now: the browser shows it right away. */
+function openPenalty(session: Session, { challenge, lose, seconds }: (typeof PENALTIES)[number]) {
+    session.penalty = { ...challenge(), lose, endsAt: Date.now() + seconds * 1000 }
 }
 
 /** Closes the penalty pop-up, taking its points if `lose`; the question then gets its full time. */
@@ -495,10 +498,30 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             res.json(view(session, durationMs))
         })
 
+        // The penalty pop-ups (level and kind), for the mod menu to open one at will.
+        api.get('/dev/penalties', (_req, res) => {
+            res.json(PENALTIES.map(({ at, challenge }) => ({ at, kind: challenge().kind })))
+        })
+
+        // Opens PENALTIES[index] now, in its scene.
+        api.post('/dev/penalty', express.json(), (req, res) => {
+            const session = sessionOf(req, res)
+            const penalty = PENALTIES[Number(req.body?.index)]
+            if (penalty && session.scene === penalty.scene) openPenalty(session, penalty)
+            res.json(view(session, durationMs))
+        })
+
         // The question time, in seconds, for the mod menu.
         // The current question's answer, for the mod menu's "Show answer".
+        // The open penalty pop-up's instead, if any.
         api.get('/dev/answer', (req, res) => {
-            res.json({ answer: answerOf(sessionOf(req, res)) })
+            const session = sessionOf(req, res)
+            const { penalty } = session
+            res.json({
+                answer: penalty
+                    ? (challengeAnswer(penalty) ?? "(don't press the button)")
+                    : answerOf(session),
+            })
         })
 
         api.get('/dev/question-time', (_req, res) => {

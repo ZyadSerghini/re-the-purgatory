@@ -4,7 +4,7 @@
 // safe. The level (right answers) never goes down.
 export const PENALTIES = [
     { scene: 2, at: 5, lose: 3, seconds: 10, challenge: colorChallenge },
-    { scene: 2, at: 10, lose: 5, seconds: 30, challenge: sentenceChallenge },
+    { scene: 2, at: 10, lose: 5, seconds: 15, challenge: sentenceChallenge },
     { scene: 2, at: 20, lose: 10, seconds: 10, challenge: () => ({ kind: 'button' }) as const },
 ]
 
@@ -12,13 +12,7 @@ const COLORS = ['red', 'blue', 'yellow', 'green']
 
 // Hard to type, to copy out word for word. Shown with the questions' anti-copy trap
 // (antiCheat.ts). Case, punctuation and spaces don't count (normalize in api.ts).
-const SENTENCES = [
-    'Pneumonoultramicroscopic silicovolcanoconiosis worried the mischievous lieutenant.',
-    "The bureaucrat's idiosyncratic rhythm mesmerized six sick sheikhs.",
-    'Twelve quixotic zephyrs vexed a phlegmatic, jabbering connoisseur.',
-    'Fuchsia chrysanthemums occasionally embarrass Massachusetts millionaires.',
-    'A synonym for cinnamon is a cinnamon synonym, unequivocally.',
-]
+const SENTENCE = "The bureaucrat's idiosyncratic rhythm mesmerized six sick sheikhs."
 
 export type Challenge =
     | { kind: 'color'; word: string; color: string }
@@ -41,7 +35,7 @@ function colorChallenge(): Challenge {
     return { kind: 'color', word, color: pick(COLORS.filter((color) => color !== word)) }
 }
 
-/** One of SENTENCES, to type out. */
+/** SENTENCE, to type out. */
 function sentenceChallenge(): Challenge {
-    return { kind: 'sentence', sentence: pick(SENTENCES) }
+    return { kind: 'sentence', sentence: SENTENCE }
 }
