@@ -424,7 +424,7 @@
     display: block;
     opacity: 0.2;
     /* Unearned flowers waver like a mirage (MirageFilter.tsx). */
-    filter: url(#mirage);
+    filter: url(#mirage-flow);
 }
 
 #scene2 .bottom-float img.lit {

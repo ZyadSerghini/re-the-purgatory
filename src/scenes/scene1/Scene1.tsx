@@ -54,7 +54,13 @@ function Scene1({ state, onState }: Scene1Props) {
     const shapes = Array.from({ length: state.pointsToWin }, (_, i) => i < state.score)
     const half = Math.ceil(shapes.length / 2)
 
-    const onExpire = useEffectEvent(() => fetchState().then(onState))
+    // Only a winning answer leaves scene 1, and answer() brings the outro with it: a timer firing
+    // during its fade (or its request) would otherwise skip straight to scene 2.
+    const onExpire = useEffectEvent(() =>
+        fetchState().then((next) => {
+            if (next.scene === 1) onState(next)
+        })
+    )
 
     // The server owns the clock: ask it for the next question when this one expires.
     useEffect(() => {

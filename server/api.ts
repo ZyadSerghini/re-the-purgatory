@@ -390,7 +390,8 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
         ? (store.purgatoryDevQuestionMs ?? DEV_QUESTION_DURATION_MS)
         : QUESTION_DURATION_MS
     const sessionOf = (req: Request, res: Response) => getSession(req, res, durationMs, !debug)
-    // Dev server only: "k" is always right, for questions and penalty pop-ups alike.
+    // Dev server only: "k" is always right, in every scene, for questions and penalty pop-ups
+    // alike, even sent right away.
     const isCheat = (answer: string) => debug && normalize(answer) === 'k'
 
     // Image file names in public/img/<folder>, read on each call so new images show up live.
@@ -475,8 +476,14 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             return
         }
         let outro: string[] | undefined
-        // No answering the question behind an open penalty pop-up, nor one troll holds.
-        if (!isOver(session) && !session.penalty && !trolled(session) && !coolingDown(session)) {
+        // No answering the question behind an open penalty pop-up, nor one troll holds. The dev
+        // cheat doesn't wait for the anti-script timers.
+        if (
+            !isOver(session) &&
+            !session.penalty &&
+            !trolled(session) &&
+            (isCheat(answer) || !coolingDown(session))
+        ) {
             if (isCheat(answer) || normalize(answer) === normalize(answerOf(session))) {
                 outro = award(session, !debug)
             } else {

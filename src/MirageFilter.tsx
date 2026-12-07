@@ -1,25 +1,23 @@
 import { useEffect, useRef } from 'react'
 
 // How far the haze pushes pixels (px), and how far when `calm` (the flowers' first, gentler
-// mirage). CALM_MS: how long `mirage-flow` takes to slide from one to the other.
+// mirage). CALM_MS: how long it takes to slide from one to the other.
 const SCALE = 24
 const CALM_SCALE = 8
 const CALM_MS = 400
 
-// `mirage-flow`'s haze: a TILE_W x TILE_H px block of noise, repeated, rising one block every
-// RISE_S seconds. The block sits at the element's top, and the noise it takes when risen comes
-// from up to one block below, inside the filter area (which reaches one element height above and
-// below it), so it suits elements at least TILE_H px tall.
+// The haze: a TILE_W x TILE_H px block of noise, repeated, rising one block every RISE_S
+// seconds. The block sits at the element's top, and the noise it takes when risen comes from up
+// to 2 * TILE_H px below that top, inside the filter area (five element heights below the
+// element's top), so it suits elements at least 2 * TILE_H / 5 = 16 px tall.
 const TILE_W = 200
 const TILE_H = 40
 const RISE_S = 3
 
 /**
- * The mirage SVG filters, a heat-haze distortion: noise pushes the element's pixels around.
- * `filter: url(#mirage)` wavers back and forth, for elements of any size (the flowers).
- * `filter: url(#mirage-flow)` rises steadily, for elements at least TILE_H px tall ("enter"),
- * and `calm` progressively tunes it down. Render this once in any screen that uses them. It takes
- * no space and shows nothing.
+ * The mirage SVG filter, `filter: url(#mirage-flow)`: a heat haze rising steadily through the
+ * element ("enter", scene 2's flowers). `calm` progressively tunes it down. Render this once in
+ * any screen that uses it. It takes no space and shows nothing.
  */
 function MirageFilter({ calm = false }: { calm?: boolean }) {
     const flowRef = useRef<SVGFEDisplacementMapElement>(null)
@@ -40,19 +38,9 @@ function MirageFilter({ calm = false }: { calm?: boolean }) {
 
     return (
         <svg aria-hidden="true" style={{ position: 'absolute', width: 0, height: 0 }}>
-            {/* Room around the element, so the push isn't cut off at its edges. */}
-            <filter id="mirage" x="-25%" y="-25%" width="150%" height="150%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.02 0.08" numOctaves="2">
-                    <animate
-                        attributeName="baseFrequency"
-                        dur="1.5s"
-                        values="0.02 0.06; 0.04 0.14; 0.02 0.06"
-                        repeatCount="indefinite"
-                    />
-                </feTurbulence>
-                <feDisplacementMap in="SourceGraphic" scale={SCALE} />
-            </filter>
-            <filter id="mirage-flow" x="-25%" y="-100%" width="150%" height="300%">
+            {/* Room around the element, so the push isn't cut off at its edges, and five element
+                heights below it for the risen noise (see TILE_H). */}
+            <filter id="mirage-flow" x="-25%" y="-400%" width="150%" height="900%">
                 {/* One seamless block of noise, repeated over the whole filter area. */}
                 <feTurbulence
                     type="fractalNoise"
