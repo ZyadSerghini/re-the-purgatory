@@ -22,11 +22,23 @@ export const ONE_SHOT: string[] = rules.oneShot
 export const LEVELS = rules.levels
 export const levelOf = (score: number) => LEVELS.scores.filter((from) => score >= from).length - 1
 
+/** Chance that an element spins, per question (events.json `animate`): `step` per level, up to `max`. */
+export const animateChance = (score: number) =>
+    Math.min(rules.animate.max, rules.animate.step * score)
+
+/** Real mode only: events on for good from a level (events.json `always`). */
+export const ALWAYS: Record<string, number> = rules.always
+
 /**
  * Events that a correct answer can trigger by themselves (events.json `auto`): from `from`
- * correct answers on, at most once per `cooldown` seconds (none if omitted).
+ * correct answers on, at most once per `cooldown` seconds and `cooldownQuestions` questions
+ * (none if omitted). With `questions`, it lasts that many questions (a random count in range).
+ * It rolls on each new question (after a right answer or when the timer runs out). With
+ * `midQuestion`, it also rolls once partway through each question (Scene2.tsx); with
+ * `newQuestion: false` too, only then. `odds` multiplies its chance (autoChance).
  */
 export const AUTO: {
+    base: number
     every: number
     step: number
     events: Record<
@@ -35,19 +47,21 @@ export const AUTO: {
             from: number
             cooldown?: number
             cooldownQuestions?: number
-            every?: number
             questions?: number[]
+            midQuestion?: boolean
+            newQuestion?: boolean
+            odds?: number
         }
     >
     extra: { every: number; base: number; step: number; max: number }
 } = rules.auto
 
 /**
- * Chance per correct answer that an auto event comes up: `step` for every `every` correct answers
- * (the event's own `every` if it has one).
+ * Chance per correct answer that an auto event comes up: `base`, plus `step` every `every` levels,
+ * times the event's `odds` (1 if omitted).
  */
-export const autoChance = (score: number, every = AUTO.every) =>
-    AUTO.step * Math.floor(score / every)
+export const autoChance = (score: number, odds = 1) =>
+    Math.min(1, odds * (AUTO.base + AUTO.step * Math.floor(score / AUTO.every)))
 
 /**
  * How many switches a switch event does: one, plus one more for each roll that wins. Each roll's

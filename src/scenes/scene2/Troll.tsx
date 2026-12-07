@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
-import { config, pick, pickHands, TEXT_SLOT, SECONDS, type Hand } from './troll.ts'
+import {
+    config,
+    otherHand,
+    pick,
+    pickHands,
+    TEXT_SLOT,
+    SECONDS,
+    TROLL_SWAP,
+    type Hand,
+} from './troll.ts'
 import Placed from './Placed.tsx'
 import { useRandomStyle } from './randomStyle.ts'
 
@@ -21,7 +30,7 @@ export function TrollText({ expiresIn }: { expiresIn: number }) {
 
     const seconds = Math.max(0, Math.ceil((deadline - now) / 1000))
     return (
-        <Placed slot={TEXT_SLOT} extra="troll" live>
+        <Placed slot={TEXT_SLOT} extra="troll">
             <p className="element question troll-text">
                 {line.replaceAll(SECONDS, String(seconds))}
             </p>
@@ -30,8 +39,21 @@ export function TrollText({ expiresIn }: { expiresIn: number }) {
 }
 
 /** One hand at the bottom left and right of the face (pickHands). Vibrating from the stage on. */
-export function TrollHands({ stage }: { stage: boolean }) {
-    const [hands] = useState(() => pickHands(stage))
+export function TrollHands({ stage, swap }: { stage: boolean; swap: boolean }) {
+    const [hands, setHands] = useState(() => pickHands(stage))
+
+    // From TROLL_SWAP's level, each hand may change every few seconds.
+    useEffect(() => {
+        if (!swap) return
+        const maybe = (hand: Hand, side: 'left' | 'right') =>
+            Math.random() < TROLL_SWAP.chance ? otherHand(hand, side) : hand
+        const interval = setInterval(
+            () =>
+                setHands((h) => ({ left: maybe(h.left, 'left'), right: maybe(h.right, 'right') })),
+            TROLL_SWAP.everyMs
+        )
+        return () => clearInterval(interval)
+    }, [swap])
     return (
         <>
             <TrollHand side="left" hand={hands.left} vibrate={stage} />

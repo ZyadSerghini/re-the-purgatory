@@ -1,26 +1,69 @@
-import { useEffect, useEffectEvent, useState, type CSSProperties } from 'react'
+import { useEffect, useEffectEvent, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import { fetchImages } from '../../api.ts'
 import { fireOnce } from './fireOnce.ts'
 
-// While the popups event is on, a pop-up opens at a random spot every POPUP_INTERVAL_MS,
-// as long as fewer than MAX_POPUPS are open.
-const POPUP_INTERVAL_MS = 4000
+// While enabled, a pop-up opens at a random spot every `intervalMs`, as long as fewer than
+// MAX_POPUPS are open. During swarm there's no such limit: past SWARM_MAX_POPUPS, each new one
+// closes the oldest.
 const MAX_POPUPS = 5
+const SWARM_MAX_POPUPS = 10
 
 type Popup = { id: number; src: string; style: CSSProperties }
+
+// Where a pop-up's center can land, in % of the screen.
+const randomPercent = () => 15 + Math.random() * 70
+
+// Room kept between a pop-up and the troll countdown, for the pop-ups' wobble (events.css).
+const TROLL_TEXT_MARGIN = 12
+
+/**
+ * Keeps a pop-up off the troll countdown (Troll.tsx), so it can still be read: once its image
+ * has loaded (its real size), it moves to new random spots until it's clear, or hides if none
+ * is found.
+ */
+function clearTrollText(e: SyntheticEvent<HTMLImageElement>) {
+    const text = document.querySelector('#scene2 .troll-text')
+    if (!text) return
+    const popup = e.currentTarget.parentElement!
+    const covers = () => {
+        const a = popup.getBoundingClientRect()
+        const b = text.getBoundingClientRect()
+        const m = TROLL_TEXT_MARGIN
+        return (
+            a.right + m > b.left &&
+            a.left - m < b.right &&
+            a.bottom + m > b.top &&
+            a.top - m < b.bottom
+        )
+    }
+    for (let tries = 0; tries < 30 && covers(); tries++) {
+        popup.style.left = `${randomPercent()}%`
+        popup.style.top = `${randomPercent()}%`
+    }
+    if (covers()) popup.style.visibility = 'hidden'
+}
 
 let nextId = 0
 
 type PopupsProps = {
     enabled: boolean
+    intervalMs: number
+    swarm: boolean
     /** Goes up each time the mod menu fires the event: one pop-up per press. */
     trigger: number
 }
 
-function Popups({ enabled, trigger }: PopupsProps) {
+function Popups({ enabled, intervalMs, swarm, trigger }: PopupsProps) {
     // File names in public/img/popups; null until loaded.
     const [images, setImages] = useState<string[] | null>(null)
     const [popups, setPopups] = useState<Popup[]>([])
+
+    // A swarm starting closes the pop-ups already open.
+    const [wasSwarm, setWasSwarm] = useState(swarm)
+    if (swarm !== wasSwarm) {
+        setWasSwarm(swarm)
+        if (swarm) setPopups([])
+    }
 
     useEffect(() => {
         if (!enabled) return
@@ -46,14 +89,16 @@ function Popups({ enabled, trigger }: PopupsProps) {
         // The second of the two spots it jumps between, a few px away in a random direction.
         const offset = () => `${(Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 5)}px`
         const style = { left: `${x}%`, top: `${y}%`, '--dx': offset(), '--dy': offset() }
-        setPopups((open) => [...open, { id: nextId++, src, style }])
+        setPopups((open) => {
+            const next = [...open, { id: nextId++, src, style }]
+            return swarm ? next.slice(-SWARM_MAX_POPUPS) : next
+        })
     }
 
-    const randomSpot = (list: string[]) =>
-        spawnPopup(list, 15 + Math.random() * 70, 15 + Math.random() * 70)
+    const randomSpot = (list: string[]) => spawnPopup(list, randomPercent(), randomPercent())
 
     const onTick = useEffectEvent(() => {
-        if (popups.length < MAX_POPUPS) randomSpot(images ?? [])
+        if (swarm || popups.length < MAX_POPUPS) randomSpot(images ?? [])
     })
 
     // One more per press in the mod menu, whatever is open; the list is loaded if needed.
@@ -69,16 +114,16 @@ function Popups({ enabled, trigger }: PopupsProps) {
         // First one right away; a timer (not a direct call) so the cleanup cancels it when
         // React's dev mode runs this effect twice.
         const first = setTimeout(onTick, 0)
-        const interval = setInterval(onTick, POPUP_INTERVAL_MS)
+        const interval = setInterval(onTick, intervalMs)
         return () => {
             clearTimeout(first)
             clearInterval(interval)
         }
-    }, [enabled, images])
+    }, [enabled, images, intervalMs])
 
     return popups.map(({ id, src, style }) => (
         <div key={id} className="popup" style={style}>
-            <img src={src} alt="" />
+            <img src={src} alt="" onLoad={clearTrollText} />
             <button
                 className="popup-close"
                 type="button"

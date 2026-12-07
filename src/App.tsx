@@ -10,7 +10,7 @@ import { playSong } from './scenes/scene2/music.ts'
 // Dev-only shortcuts. They overwrite your server session, so a plain reload stays where they put you.
 //   ?scene=N        restart at scene N with the previous scenes' points (?scene=1 resets everything)
 //   ?score=K        start with K total points; reaching the scene's target plays its outro
-//                   e.g. ?score=5 (scene 1 outro, then scene 2), ?scene=2&score=20 (ending)
+//                   e.g. ?score=5 (scene 1 outro, then scene 2), ?scene=2&score=30 (ending)
 //   ?outro=N        play scene N's outro (transition), then carry on to what follows it
 const params = new URLSearchParams(window.location.search)
 const debug = import.meta.env.DEV && ['scene', 'score', 'outro'].some((name) => params.has(name))

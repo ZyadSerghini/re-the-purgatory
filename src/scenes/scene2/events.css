@@ -24,7 +24,7 @@
     --shake: scene2-event-shake 400ms steps(2, end) infinite;
 }
 
-#scene2.event-shake .slot.live .element,
+#scene2.event-shake .slot .element,
 #scene2.event-shake .troll-hand {
     animation: var(--shake);
     /* random start per element (--phase from randomStyle.ts) */
@@ -61,7 +61,7 @@
 
 /* Rotate: each element spins on itself, clockwise or anticlockwise at random
    (--direction from randomStyle.ts), starting at a random angle (--phase). */
-#scene2.event-rotate .slot.live .spin {
+#scene2.event-rotate .slot.rotate .spin {
     animation: scene2-event-rotate 8s linear infinite;
     animation-delay: calc(var(--phase, 0) * -8s);
 }
@@ -352,7 +352,8 @@
     margin: calc(var(--size) * -0.24) 0 0 calc(var(--size) * -0.47);
     transform-origin: 47% 24%;
     transform: translate(-100vmax, -100vmax);
-    z-index: 19;
+    /* Over the transition GIF and the eye flower above it (scene2.css). */
+    z-index: 52;
     pointer-events: none;
 }
 

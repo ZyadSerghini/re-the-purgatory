@@ -1,6 +1,14 @@
-import { Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import {
+    Suspense,
+    useEffect,
+    useEffectEvent,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type CSSProperties,
+} from 'react'
 import type { GameState, QuizState } from '../../../shared/types.ts'
-import { fetchState, startPenalty, submitAnswer } from '../../api.ts'
+import { fetchState, startPenalty, startTroll, submitAnswer } from '../../api.ts'
 import { useRandomStyle } from './randomStyle.ts'
 import Board from './Board.tsx'
 import Popups from './Popups.tsx'
@@ -14,11 +22,13 @@ import { useTransition } from './Transition.tsx'
 import { changeBackground } from './background.ts'
 import Cursor from './Cursor.tsx'
 import { TrollHands, TrollText } from './Troll.tsx'
-import { TROLL_FACE, TROLL_SPIN, TROLL_STAGE } from './troll.ts'
+import { TROLL_FACE, TROLL_SPIN, TROLL_STAGE, TROLL_SWAP } from './troll.ts'
 import {
     ACTIVE_EVENTS,
     AUTO,
+    ALWAYS,
     LEVELS,
+    animateChance,
     autoChance,
     compatibleEvents,
     levelOf,
@@ -26,7 +36,7 @@ import {
 } from './eventRules.ts'
 import { ModMenu } from './modMenu.ts'
 import { REAL_MODE } from './eventMode.ts'
-import { playSong } from './music.ts'
+import { fadeOutSong, playSong } from './music.ts'
 import './scene2.css'
 import './events.css'
 
@@ -34,8 +44,31 @@ import './events.css'
 // swaps the background.
 const BACKGROUND_FROM = 3
 
+// Where in a question's timer a `midQuestion` event can come up (fractions of the time left).
+const MID_QUESTION = [0.2, 0.85]
+
+// How often a pop-up opens while the popups event is switched on, and while swarm lasts (faster
+// from level SWARM_FAST_FROM).
+const POPUP_MS = 4000
+const SWARM_POPUP_MS = 1000
+const SWARM_FAST_POPUP_MS = 400
+const SWARM_FAST_FROM = 10
+
+// Below this level, troll and reverse can't run together.
+const TROLL_REVERSE_FROM = 10
+
+// From this level, troll turns the side score flowers into troll faces.
+const TROLL_CIRCLES_FROM = 15
+
+// How long the song takes to fade out once the scene is won.
+const SONG_FADE_MS = 3000
+
 // How many extra eye flowers the eyes event shows.
-const EYE_COPIES = 4
+const EYE_COPIES = 8
+// From level EYE_TILT_FROM, each eye copy is turned at its own random angle: up to EYE_TILT_STEP
+// degrees either way at that level, EYE_TILT_STEP more each level after, up to 180.
+const EYE_TILT_FROM = 10
+const EYE_TILT_STEP = 12
 
 // Dev-only: ?events=a,b turns on exactly those events instead of the mod menu's switches
 // (?events= turns them all off).
@@ -53,11 +86,13 @@ const activeEvents = REAL_MODE ? [] : compatibleEvents(requestedEvents)
 const rolls = (name: string) =>
     REAL_MODE ? Object.hasOwn(AUTO.events, name) : activeEvents.includes(name)
 
-// Reverse and troll aren't classes here: they're on for a few questions at a time (left below).
-const TIMED_EVENTS = ['reverse', 'troll']
-const eventClasses = activeEvents
-    .filter((name) => !TIMED_EVENTS.includes(name))
-    .map((name) => `event-${name}`)
+// Switched on, reverse and troll only come up by themselves for a few questions at a time (left
+// below) instead of staying on.
+const TIMED_EVENTS = ['reverse', 'troll', 'swarm']
+const switchedOn = activeEvents.filter((name) => !TIMED_EVENTS.includes(name))
+
+/** A score column of `count` flowers: their size shrinks so they all fit (scene2.css). */
+const columnStyle = (count: number) => ({ '--count': count }) as CSSProperties
 
 type Point = { x: number; y: number }
 
@@ -101,6 +136,14 @@ function Scene2({ state, onState }: Scene2Props) {
     const [left, setLeft] = useState<Record<string, number>>({})
     const reverseOn = (left.reverse ?? 0) > 0
     const troll = (left.troll ?? 0) > 0
+    const swarm = (left.swarm ?? 0) > 0
+    const timedOn = Object.keys(left).filter((name) => left[name] > 0)
+    // The events running now. The ones lasting a few questions come first, so they win conflicts
+    // (events.json `incompatible`) against those always on: troll hides the clones while it lasts.
+    const always = REAL_MODE
+        ? Object.keys(ALWAYS).filter((name) => state.level >= ALWAYS[name])
+        : []
+    const running = compatibleEvents([...timedOn, ...switchedOn, ...always])
     // Questions shown so far, and the question count when each timed event last came up.
     const asked = useRef(0)
     const lastAsked = useRef<Record<string, number>>({})
@@ -122,6 +165,14 @@ function Scene2({ state, onState }: Scene2Props) {
     // answers, so points lost to penalty pop-ups don't calm the events down.
     const level = levelOf(state.level)
     const copyRefs = useRef<(HTMLImageElement | null)[]>([])
+    // Each copy's share of the tilt, from -1 to 1.
+    const [eyeTilts] = useState(() =>
+        Array.from({ length: EYE_COPIES }, () => Math.random() * 2 - 1)
+    )
+    const eyeTilt =
+        state.level < EYE_TILT_FROM
+            ? 0
+            : Math.min(180, (state.level - EYE_TILT_FROM + 1) * EYE_TILT_STEP)
 
     // Places the eyes event's copies once, measured against the real screen and flower size.
     // Stored as percentages so they roughly hold if the window is resized.
@@ -141,40 +192,83 @@ function Scene2({ state, onState }: Scene2Props) {
     const spin = face && state.level >= TROLL_SPIN.from
     // When each auto event last came up, for its cooldown.
     const lastAuto = useRef<Record<string, number>>({})
-    // Each correct answer rolls every auto event that can come up (rolls), so they
-    // come up by themselves more often as the score grows.
-    const autoFire = (score: number) => {
-        const running = [
-            ...activeEvents,
-            ...(reverseOn ? ['reverse'] : []),
-            ...(troll ? ['troll'] : []),
-        ]
-        for (const [
-            name,
-            { from, cooldown = 0, cooldownQuestions = 0, every, questions },
-        ] of Object.entries(AUTO.events)) {
-            if (!rolls(name) || score < from) continue
-            if (Date.now() - (lastAuto.current[name] ?? -Infinity) < cooldown * 1000) continue
-            if (asked.current - (lastAsked.current[name] ?? -Infinity) < cooldownQuestions) continue
-            // Not alongside an event it can't run with (events.json `incompatible`).
-            const others = running.filter((other) => other !== name)
-            if (!compatibleEvents([...others, name]).includes(name)) continue
-            if (Math.random() < autoChance(score, every)) {
-                lastAuto.current[name] = Date.now()
-                lastAsked.current[name] = asked.current
-                if (questions) {
-                    const [low, high] = questions
-                    const count = low + Math.floor(Math.random() * (high - low + 1))
-                    setLeft((counts) => ({ ...counts, [name]: count }))
-                } else {
-                    fire(name, score)
+    // Each new question (right answer or timer run out) rolls every auto event that can come up
+    // (rolls), so they come up by themselves more often as the score grows.
+    // Not the always-on events, which make way instead.
+    const blocking = () => [...activeEvents, ...timedOn]
+    /**
+     * Rolls one auto event and starts it if it comes up (and may: switched on or real mode, level,
+     * cooldowns, nothing running that it can't overlap with). Returns whether it started.
+     */
+    const rollAuto = (name: string, score: number, running: string[]) => {
+        const { from, cooldown = 0, cooldownQuestions = 0, questions, odds } = AUTO.events[name]
+        if (!rolls(name) || score < from) return false
+        if (Date.now() - (lastAuto.current[name] ?? -Infinity) < cooldown * 1000) return false
+        if (asked.current - (lastAsked.current[name] ?? -Infinity) < cooldownQuestions) return false
+        // Can't run together: events.json `incompatible`, and troll with reverse below
+        // TROLL_REVERSE_FROM.
+        const clashes = (a: string, b: string) =>
+            !compatibleEvents([a, b]).includes(b) ||
+            (score < TROLL_REVERSE_FROM && [a, b].sort().join() === 'reverse,troll')
+        // Not alongside an event it can't run with. Except troll, which wins: it ends those
+        // below instead.
+        const others = running.filter((other) => other !== name)
+        if (name !== 'troll' && others.some((other) => clashes(other, name))) return false
+        if (Math.random() >= autoChance(score, odds)) return false
+        lastAuto.current[name] = Date.now()
+        lastAsked.current[name] = asked.current
+        if (questions) {
+            const [low, high] = questions
+            const count = low + Math.floor(Math.random() * (high - low + 1))
+            setLeft((counts) => {
+                const next = { ...counts, [name]: count }
+                if (name === 'troll') {
+                    for (const other of Object.keys(counts)) {
+                        if (clashes('troll', other)) next[other] = 0
+                    }
                 }
-            }
+                return next
+            })
+            if (name === 'troll') startTroll().then(onState)
+        } else {
+            fire(name, score)
+        }
+        return true
+    }
+    const autoFire = (score: number) => {
+        const running = blocking()
+        // Troll first, so it keeps out the events it can't run with rather than the reverse.
+        const names = Object.keys(AUTO.events)
+            .filter((name) => AUTO.events[name].newQuestion !== false)
+            .sort((a, b) => +(b === 'troll') - +(a === 'troll'))
+        for (const name of names) {
+            // Also keeps out the later ones it can't run with, in this same roll.
+            if (rollAuto(name, score, running)) running.push(name)
         }
     }
-    // The side score flowers: eye flowers with the circles event, troll faces if troll is on too.
-    const circleSrc = activeEvents.includes('circles')
-        ? face
+
+    // Events marked `midQuestion` (events.json `auto`) also roll once per question, at a random
+    // moment of its timer (between MID_QUESTION of the way through), unless a penalty pop-up is
+    // open.
+    const onMidQuestion = useEffectEvent((name: string) => {
+        if (!state.penalty) rollAuto(name, state.level, blocking())
+    })
+    useEffect(() => {
+        const [early, late] = MID_QUESTION
+        const timeouts = Object.entries(AUTO.events)
+            .filter(([, { midQuestion }]) => midQuestion)
+            .map(([name]) => {
+                const at = state.expiresIn * (early + Math.random() * (late - early))
+                return setTimeout(() => onMidQuestion(name), at)
+            })
+        return () => timeouts.forEach(clearTimeout)
+        // Once per question: a fresh state for the same question (e.g. after a penalty) keeps it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [state.question.id])
+    // The side score flowers: eye flowers with the circles event, troll faces if troll is on too
+    // (from TROLL_CIRCLES_FROM).
+    const circleSrc = running.includes('circles')
+        ? troll && state.level >= TROLL_CIRCLES_FROM
             ? TROLL_FACE
             : '/img/scene2/flowereye.png'
         : '/img/scene2/flower.png'
@@ -186,7 +280,10 @@ function Scene2({ state, onState }: Scene2Props) {
 
     const onExpire = useEffectEvent(() =>
         fetchState().then((next) => {
-            transition.start()
+            // Auto events also roll when the timer runs out, not only on a right answer.
+            transition.start(() => {
+                if (next.scene !== 'end') autoFire(next.level)
+            })
             // Swapped while the GIF covers the scene.
             if (next.scene !== 'end' && next.level >= BACKGROUND_FROM) {
                 changeBackground(sceneRef.current!)
@@ -217,30 +314,24 @@ function Scene2({ state, onState }: Scene2Props) {
     return (
         <>
             <div
-                className={[
-                    'scene',
-                    ...eventClasses,
-                    reverseOn && 'event-reverse',
-                    troll && 'event-troll',
-                ]
-                    .filter(Boolean)
-                    .join(' ')}
+                className={['scene', ...running.map((name) => `event-${name}`)].join(' ')}
                 id="scene2"
                 ref={sceneRef}
             >
                 {/* Heat-haze distortion for the unearned side flowers (scene2.css): noise that
                     keeps changing, used to push the image's pixels around. */}
                 <svg className="svg-filters" aria-hidden="true">
-                    <filter id="scene2-mirage">
+                    {/* Room around the image, so the stronger push isn't cut off at its edges. */}
+                    <filter id="scene2-mirage" x="-25%" y="-25%" width="150%" height="150%">
                         <feTurbulence type="fractalNoise" baseFrequency="0.02 0.08" numOctaves="2">
                             <animate
                                 attributeName="baseFrequency"
-                                dur="3s"
-                                values="0.02 0.06; 0.03 0.11; 0.02 0.06"
+                                dur="1.5s"
+                                values="0.02 0.06; 0.04 0.14; 0.02 0.06"
                                 repeatCount="indefinite"
                             />
                         </feTurbulence>
-                        <feDisplacementMap in="SourceGraphic" scale="8" />
+                        <feDisplacementMap in="SourceGraphic" scale="24" />
                     </filter>
                 </svg>
                 {/* Copies first, so the main flower is drawn over them */}
@@ -253,7 +344,10 @@ function Scene2({ state, onState }: Scene2Props) {
                         className="eye-copy"
                         src="/img/scene2/flowereye.png"
                         alt=""
-                        style={i < LEVELS.eyes[level] ? undefined : { display: 'none' }}
+                        style={{
+                            display: i < LEVELS.eyes[level] ? undefined : 'none',
+                            rotate: `${eyeTilts[i] * eyeTilt}deg`,
+                        }}
                     />
                 ))}
                 <img
@@ -265,7 +359,13 @@ function Scene2({ state, onState }: Scene2Props) {
                     src={face ? TROLL_FACE : '/img/scene2/flowereye.png'}
                     alt=""
                 />
-                {troll && <TrollHands key={`troll-hands-${state.question.id}`} stage={face} />}
+                {troll && (
+                    <TrollHands
+                        key={`troll-hands-${state.question.id}`}
+                        stage={face}
+                        swap={state.level >= TROLL_SWAP.from}
+                    />
+                )}
                 {/* Holds the elements; the petals event turns it like a wheel. Outside Board, so the
                 turning carries on across questions. */}
                 <div className="petals">
@@ -274,9 +374,12 @@ function Scene2({ state, onState }: Scene2Props) {
                         question={state.question}
                         copies={LEVELS.copies[level]}
                         buds={LEVELS.buds[level]}
-                        animated={LEVELS.animated[level]}
+                        animate={animateChance(state.level)}
+                        // Troll faces while troll is on.
+                        budSrc={troll ? TROLL_FACE : '/img/scene2/flowereye.png'}
                         onSubmit={(answer) =>
                             submitAnswer(answer).then((next) => {
+                                if (next.scene === 'end') fadeOutSong(SONG_FADE_MS)
                                 if (next.scene !== 'end' && next.level > state.level) {
                                     transition.start(() => {
                                         // A penalty pop-up shows (and its countdown starts)
@@ -295,12 +398,25 @@ function Scene2({ state, onState }: Scene2Props) {
                     />
                     {troll && (
                         <TrollText
-                            key={`troll-text-${state.question.id}`}
+                            // Again when the server holds the question longer (startTroll).
+                            key={`troll-text-${state.question.id}-${state.expiresIn}`}
                             expiresIn={state.expiresIn}
                         />
                     )}
                 </div>
-                <Popups enabled={activeEvents.includes('popups')} trigger={fired.popups ?? 0} />
+                {/* Troll fills the screen with pop-ups, faster than the popups event. */}
+                <Popups
+                    enabled={activeEvents.includes('popups') || swarm}
+                    intervalMs={
+                        !swarm
+                            ? POPUP_MS
+                            : state.level >= SWARM_FAST_FROM
+                              ? SWARM_FAST_POPUP_MS
+                              : SWARM_POPUP_MS
+                    }
+                    swarm={swarm}
+                    trigger={fired.popups ?? 0}
+                />
                 <Foxy enabled={rolls('foxy')} trigger={fired.foxy ?? 0} />
                 <Jumpscare trigger={fired.jumpscare ?? 0} />
                 <Flash enabled={rolls('flash')} trigger={fired.flash ?? 0} />
@@ -315,12 +431,15 @@ function Scene2({ state, onState }: Scene2Props) {
                     <PenaltyPopup penalty={state.penalty} onState={onState} />
                 )}
                 {transition.overlay}
-                <div className="bottom-float bottom-left">
+                <div className="bottom-float bottom-left" style={columnStyle(half)}>
                     {shapes.slice(0, half).map((lit, i) => (
                         <Circle key={i} lit={lit} src={circleSrc} />
                     ))}
                 </div>
-                <div className="bottom-float bottom-right">
+                <div
+                    className="bottom-float bottom-right"
+                    style={columnStyle(shapes.length - half)}
+                >
                     {shapes.slice(half).map((lit, i) => (
                         <Circle key={i} lit={lit} src={circleSrc} />
                     ))}
@@ -330,7 +449,7 @@ function Scene2({ state, onState }: Scene2Props) {
             <Cursor score={state.level} />
             {ModMenu && (
                 <Suspense>
-                    <ModMenu onFire={fire} />
+                    <ModMenu onFire={fire} questionId={state.question.id} />
                 </Suspense>
             )}
         </>

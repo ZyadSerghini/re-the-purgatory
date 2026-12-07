@@ -7,15 +7,21 @@ const KINDS = ['question', 'input', 'submit'] as const
 type Kind = (typeof KINDS)[number]
 
 // Small eye flowers for the buds event sit in any of the 8 spots.
-type Placement = { kind: Kind | 'bud'; slot: Slot; extra?: 'clone' | 'bud'; live: boolean }
+type Placement = {
+    kind: Kind | 'bud'
+    slot: Slot
+    extra?: 'clone' | 'bud'
+    rotate: boolean
+}
 
 /**
  * The originals in 3 random non-neighbour slots; `copies` extra copies of the elements (round
  * robin over the kinds) in the slots left free (a random few when there are more than fit); and
  * `buds` small eye flowers in any slots, so a bud can share a slot with an original or a copy.
- * The first `animated` elements (originals first) shake and spin; buds always do.
+ * Each element (original or copy) spins with chance `animate`; buds always do. (With the shake
+ * event, every element shakes.)
  */
-function placeElements(copies: number, buds: number, animated: number): Placement[] {
+function placeElements(copies: number, buds: number, animate: number): Placement[] {
     const taken = pickSlots(KINDS.length)
     const originals = KINDS.map((kind, i) => ({ kind, slot: taken[i] }))
     const kinds = Array.from({ length: copies }, (_, i) => KINDS[i % KINDS.length]).sort(
@@ -25,23 +31,31 @@ function placeElements(copies: number, buds: number, animated: number): Placemen
     const placedCopies = kinds
         .slice(0, free.length)
         .map((kind, i) => ({ kind, slot: free[i], extra: 'clone' as const }))
-    const elements = [...originals, ...placedCopies].map((placement, i) => ({
+    const elements = [...originals, ...placedCopies].map((placement) => ({
         ...placement,
-        live: i < animated,
+        rotate: Math.random() < animate,
     }))
     const placedBuds = freeSlots([])
         .slice(0, buds)
-        .map((slot) => ({ kind: 'bud' as const, slot, extra: 'bud' as const, live: true }))
+        .map((slot) => ({
+            kind: 'bud' as const,
+            slot,
+            extra: 'bud' as const,
+            rotate: true,
+        }))
     return [...elements, ...placedBuds]
 }
 
 type BoardProps = {
     question: PublicQuestion
     onSubmit: (answer: string) => void
-    /** Extra copies of the elements, buds and animated elements for the current level (events.json). */
+    /** Extra copies of the elements and buds for the current level (events.json `levels`). */
     copies: number
     buds: number
-    animated: number
+    /** Chance each element spins (animateChance in eventRules.ts). */
+    animate: number
+    /** The buds' image. */
+    budSrc: string
 }
 
 /**
@@ -49,8 +63,8 @@ type BoardProps = {
  * Clones and buds are always rendered but only shown by their events (events.css). Clones work
  * like the originals: every input shows the same text, and every Submit sends it.
  */
-function Board({ question, onSubmit, copies, buds, animated }: BoardProps) {
-    const [placements] = useState(() => placeElements(copies, buds, animated))
+function Board({ question, onSubmit, copies, buds, animate, budSrc }: BoardProps) {
+    const [placements] = useState(() => placeElements(copies, buds, animate))
     const [answer, setAnswer] = useState('')
 
     function handleSubmit(e: React.FormEvent) {
@@ -63,7 +77,7 @@ function Board({ question, onSubmit, copies, buds, animated }: BoardProps) {
 
     function render({ kind, extra }: Placement) {
         if (kind === 'bud') {
-            return <img className="element bud-flower" src="/img/scene2/flowereye.png" alt="" />
+            return <img className="element bud-flower" src={budSrc} alt="" />
         }
         if (kind === 'question') {
             return (
@@ -104,7 +118,12 @@ function Board({ question, onSubmit, copies, buds, animated }: BoardProps) {
         <>
             <form id="answer-form" onSubmit={handleSubmit} />
             {placements.map((placement, i) => (
-                <Placed key={i} slot={placement.slot} extra={placement.extra} live={placement.live}>
+                <Placed
+                    key={i}
+                    slot={placement.slot}
+                    extra={placement.extra}
+                    rotate={placement.rotate}
+                >
                     {render(placement)}
                 </Placed>
             ))}

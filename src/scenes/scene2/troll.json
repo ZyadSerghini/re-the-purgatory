@@ -32,5 +32,6 @@
             "/img/troll/pointing.png"
         ]
     },
-    "spin": { "from": 15 }
+    "spin": { "from": 15 },
+    "swap": { "from": 15, "everyMs": 3000, "chance": 0.5 }
 }

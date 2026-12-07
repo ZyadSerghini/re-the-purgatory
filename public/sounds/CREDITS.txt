@@ -1,6 +1,6 @@
 glitch.mp3: "Glitch static" from Mixkit (mixkit.co/free-sound-effects/glitch/, id 1457), Mixkit Free License, no attribution required. Trimmed to its audible part and made louder (compressed).
-foxy.mp3: supplied by the project owner.
+foxy.mp3: supplied by the project owner. Made louder (9 dB, peaks limited).
 cherry_crush.mp3: "Cherry Crush (Nightcore)" by Lexycat, supplied by the project owner.
-flash.mp3, jumpscare.mp3: supplied by the project owner.
+flash.mp3, jumpscare.mp3: supplied by the project owner. flash.mp3 made louder (10 dB) and jumpscare.mp3 (9 dB), peaks limited.
 scene1.mp3: scene 1 music from The Purgatory v1, supplied by the project owner.
 alarm.mp3: "Star Wars: Knights of the Old Republic - Leviathon Alarm Alert Sound Effect" uploaded by H0wlrunn3r (youtube.com/watch?v=17EEOQdBwVM), game audio by BioWare/LucasArts, supplied by the project owner (link). Made 4 dB louder.

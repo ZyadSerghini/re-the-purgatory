@@ -66,8 +66,9 @@ function Reverse({ enabled, sceneRef, score }: ReverseProps) {
             e.preventDefault()
             e.stopPropagation()
         }
+        // Not the clicks the keyboard makes (detail 0): Enter in the input clicks Submit.
         const click = (e: MouseEvent) => {
-            if (!e.isTrusted || !onScene(e)) return
+            if (!e.isTrusted || e.detail === 0 || !onScene(e)) return
             block(e)
             const { x, y } = mirror(e)
             const target = document.elementFromPoint(x, y)

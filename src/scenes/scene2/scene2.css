@@ -397,12 +397,16 @@
     pointer-events: none;
 }
 
+/* Score columns: --count flowers (Scene2.tsx) each 3vw, or smaller so the column fits between
+   1rem from the top and 1rem from the bottom of the screen. */
 #scene2 .bottom-float {
+    --gap: 0.5rem;
+    --size: min(3vw, calc((100dvh - 2rem - (var(--count) - 1) * var(--gap)) / var(--count)));
     position: fixed;
     bottom: 1rem;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: var(--gap);
     pointer-events: none;
 }
 
@@ -415,8 +419,9 @@
 }
 
 #scene2 .bottom-float img {
-    width: 3vw;
-    height: auto;
+    width: var(--size);
+    height: var(--size);
+    object-fit: contain;
     display: block;
     opacity: 0.2;
     /* Unearned flowers waver like a mirage (SVG filter in Scene2.tsx). */
@@ -466,8 +471,8 @@
 }
 
 /* Transition between questions (Transition.tsx), as in v1: shown 500ms, then fades out over
-   200ms. Over everything in the scene (pop-ups and cameras included) but the eye flower, which
-   comes up over it meanwhile. */
+   200ms. Over everything in the scene (pop-ups included) but the eye flower, which comes up over
+   it meanwhile, and the flash event's cameras (events.css). */
 #scene2 .transition {
     position: absolute;
     inset: 0;
@@ -529,6 +534,17 @@
     font-size: 4rem;
     font-weight: bold;
     text-transform: uppercase;
+}
+
+#scene2 .penalty-sentence {
+    max-width: 40rem;
+    margin: 0;
+    font-size: 1.6rem;
+    text-align: center;
+}
+
+#scene2 .penalty-button {
+    font-size: 1.6rem;
 }
 
 #scene2 .penalty .answer-input,

@@ -9,13 +9,15 @@ const HOLOS = [1, 2, 3, 4, 5].map((n) => `/img/camera/holo${n}.webp`)
 // Plays once and holds its last frame; first frame shortened so the burst lands on the sound.
 const FLASH_IMG = '/img/camera/flash.webp'
 const flashSound = new Audio('/sounds/flash.mp3')
-// How long each flash stays (the flash image's full length).
+// How long each flash stays (the flash image's full length), and how long the cameras hold
+// still once it goes off before moving on (the flash carries on as they move).
 const FLASH_MS = 1150
+const HOLD_MS = 350
 
 // Speed, the same all the way, in camera sizes per second (the size is in events.css), and
 // how long the cameras wait at each stop before flashing.
-const SPEED = 0.9
-const POSE_MS = 250
+const SPEED = 1.2
+const POSE_MS = 100
 // How far the camera poses from the screen's edges, in camera sizes.
 const CORNER_OFFSET = 0.3
 
@@ -130,9 +132,11 @@ function Flash({ enabled, trigger }: FlashProps) {
             const url = URL.createObjectURL(blob)
             setFlash(url)
             ;(flashSound.cloneNode() as HTMLAudioElement).play().catch(() => {})
-            await sleep(FLASH_MS)
-            setFlash(null)
-            URL.revokeObjectURL(url)
+            setTimeout(() => {
+                setFlash((current) => (current === url ? null : current))
+                URL.revokeObjectURL(url)
+            }, FLASH_MS)
+            await sleep(HOLD_MS)
         }
 
         await move('enter', distances.enter)

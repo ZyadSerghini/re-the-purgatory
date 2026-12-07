@@ -13,6 +13,12 @@ export const fetchState = (): Promise<GameState> => fetch('/api/state').then((re
 
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
+/** The troll event started: the server holds the question longer (not on the dev server). */
+export const startTroll = () => post('/api/troll', {})
+
+/** Presses the penalty button (server/penalties.ts): it takes its points. */
+export const pressPenalty = () => post('/api/penalty/press', {})
+
 /** Starts the open penalty pop-up's countdown (server/penalties.ts). */
 export const startPenalty = () => post('/api/penalty/start', {})
 
@@ -40,6 +46,22 @@ export const saveEventRules = (rules: { active: string[]; incompatible: [string,
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(rules),
+    })
+
+/** Dev server only: the current question's answer. */
+export const fetchAnswer = (): Promise<{ answer: string }> =>
+    fetch('/api/dev/answer').then((res) => res.json())
+
+/** Dev server only: how long each question stays, in seconds. */
+export const fetchQuestionTime = (): Promise<{ seconds: number }> =>
+    fetch('/api/dev/question-time').then((res) => res.json())
+
+/** Dev server only. */
+export const saveQuestionTime = (seconds: number) =>
+    fetch('/api/dev/question-time', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ seconds }),
     })
 
 /** Dev server only. */
