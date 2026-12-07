@@ -1,4 +1,5 @@
-import rules from './events.json'
+// The attribute lets the server (server/api.ts, run by Node) import this file too.
+import rules from './events.json' with { type: 'json' }
 import { keepCompatible, type Pair } from './overlap.ts'
 
 // Scene 2 events (events.json): the ones switched on (`active`), every event with a short
@@ -62,6 +63,9 @@ export const AUTO: {
  */
 export const autoChance = (score: number, odds = 1) =>
     Math.min(1, odds * (AUTO.base + AUTO.step * Math.floor(score / AUTO.every)))
+
+/** Where in a question's timer a `midQuestion` event can come up (fractions of the time left). */
+export const MID_QUESTION = [0.2, 0.85]
 
 /**
  * How many switches a switch event does: one, plus one more for each roll that wins. Each roll's

@@ -12,8 +12,8 @@ type PenaltyPopupProps = {
 
 /**
  * A penalty pop-up (server/penalties.ts) over the scene: a colour word written in another
- * colour, to answer with the colour, or a sentence to type out. Wrong answers can be retried
- * until it runs out. Or a button not to press.
+ * colour, to answer with the colour, or a sentence to type out, in one try. Or a button not to
+ * press.
  */
 function PenaltyPopup({ penalty, onState }: PenaltyPopupProps) {
     const [answer, setAnswer] = useState('')

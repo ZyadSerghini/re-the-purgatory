@@ -8,7 +8,7 @@ import {
     type CSSProperties,
 } from 'react'
 import type { GameState, QuizState } from '../../../shared/types.ts'
-import { fetchState, startPenalty, startTroll, submitAnswer } from '../../api.ts'
+import { fetchState, startTroll, submitAnswer } from '../../api.ts'
 import { useRandomStyle } from './randomStyle.ts'
 import Board from './Board.tsx'
 import Popups from './Popups.tsx'
@@ -28,6 +28,7 @@ import {
     AUTO,
     ALWAYS,
     LEVELS,
+    MID_QUESTION,
     animateChance,
     autoChance,
     compatibleEvents,
@@ -43,9 +44,6 @@ import './events.css'
 // From this level (right answers in scene 2, lost points included) on, every transition also
 // swaps the background.
 const BACKGROUND_FROM = 3
-
-// Where in a question's timer a `midQuestion` event can come up (fractions of the time left).
-const MID_QUESTION = [0.2, 0.85]
 
 // How often a pop-up opens while the popups event is switched on, and while swarm lasts (faster
 // from level SWARM_FAST_FROM).
@@ -82,9 +80,22 @@ const requestedEvents = (eventsParam === null ? ACTIVE_EVENTS : eventsParam.spli
 // real mode (eventMode.ts), where only the auto events run.
 const activeEvents = REAL_MODE ? [] : compatibleEvents(requestedEvents)
 
+// In production the server rolls troll (server/api.ts rollTroll), since it holds the question.
+const SERVER_TROLL = !import.meta.env.DEV
+
 /** Whether an event can come up by itself: in real mode every auto event, else the ones on. */
 const rolls = (name: string) =>
-    REAL_MODE ? Object.hasOwn(AUTO.events, name) : activeEvents.includes(name)
+    REAL_MODE
+        ? Object.hasOwn(AUTO.events, name) && !(SERVER_TROLL && name === 'troll')
+        : activeEvents.includes(name)
+
+/**
+ * Whether two events can't run together: events.json `incompatible`, and troll with reverse below
+ * TROLL_REVERSE_FROM.
+ */
+const clashes = (a: string, b: string, score: number) =>
+    !compatibleEvents([a, b]).includes(b) ||
+    (score < TROLL_REVERSE_FROM && [a, b].sort().join() === 'reverse,troll')
 
 // Switched on, reverse and troll only come up by themselves for a few questions at a time (left
 // below) instead of staying on.
@@ -157,8 +168,8 @@ function Scene2({ state, onState }: Scene2Props) {
     }, [state.question.id])
     // How many switches the next switch round does (switchCount, from the score it fired at).
     const [switchTimes, setSwitchTimes] = useState(1)
-    const fire = (name: string, score = state.level) => {
-        if (name === 'switch') setSwitchTimes(switchCount(score))
+    const fire = (name: string, switches = switchCount(state.level)) => {
+        if (name === 'switch') setSwitchTimes(switches)
         setFired((counts) => ({ ...counts, [name]: (counts[name] ?? 0) + 1 }))
     }
     // How far the session has got: the escalation level (events.json `levels`), from the right
@@ -201,22 +212,23 @@ function Scene2({ state, onState }: Scene2Props) {
      * cooldowns, nothing running that it can't overlap with). Returns whether it started.
      */
     const rollAuto = (name: string, score: number, running: string[]) => {
-        const { from, cooldown = 0, cooldownQuestions = 0, questions, odds } = AUTO.events[name]
+        const { from, cooldown = 0, cooldownQuestions = 0, odds } = AUTO.events[name]
         if (!rolls(name) || score < from) return false
         if (Date.now() - (lastAuto.current[name] ?? -Infinity) < cooldown * 1000) return false
         if (asked.current - (lastAsked.current[name] ?? -Infinity) < cooldownQuestions) return false
-        // Can't run together: events.json `incompatible`, and troll with reverse below
-        // TROLL_REVERSE_FROM.
-        const clashes = (a: string, b: string) =>
-            !compatibleEvents([a, b]).includes(b) ||
-            (score < TROLL_REVERSE_FROM && [a, b].sort().join() === 'reverse,troll')
         // Not alongside an event it can't run with. Except troll, which wins: it ends those
-        // below instead.
+        // instead (startAuto).
         const others = running.filter((other) => other !== name)
-        if (name !== 'troll' && others.some((other) => clashes(other, name))) return false
+        if (name !== 'troll' && others.some((other) => clashes(other, name, score))) return false
         if (Math.random() >= autoChance(score, odds)) return false
+        startAuto(name, score)
+        return true
+    }
+    /** Starts an auto event that came up. */
+    const startAuto = (name: string, score: number) => {
         lastAuto.current[name] = Date.now()
         lastAsked.current[name] = asked.current
+        const { questions } = AUTO.events[name]
         if (questions) {
             const [low, high] = questions
             const count = low + Math.floor(Math.random() * (high - low + 1))
@@ -224,19 +236,23 @@ function Scene2({ state, onState }: Scene2Props) {
                 const next = { ...counts, [name]: count }
                 if (name === 'troll') {
                     for (const other of Object.keys(counts)) {
-                        if (clashes('troll', other)) next[other] = 0
+                        if (clashes('troll', other, score)) next[other] = 0
                     }
                 }
                 return next
             })
-            if (name === 'troll') startTroll().then(onState)
+            if (name === 'troll' && !SERVER_TROLL) startTroll().then(onState)
         } else {
-            fire(name, score)
+            fire(name, switchCount(score))
         }
-        return true
     }
-    const autoFire = (score: number) => {
+    /** Rolls the auto events for a new question; `troll`: the server's troll (SERVER_TROLL). */
+    const autoFire = (score: number, troll: boolean) => {
         const running = blocking()
+        if (SERVER_TROLL && troll) {
+            startAuto('troll', score)
+            running.push('troll')
+        }
         // Troll first, so it keeps out the events it can't run with rather than the reverse.
         const names = Object.keys(AUTO.events)
             .filter((name) => AUTO.events[name].newQuestion !== false)
@@ -256,7 +272,7 @@ function Scene2({ state, onState }: Scene2Props) {
     useEffect(() => {
         const [early, late] = MID_QUESTION
         const timeouts = Object.entries(AUTO.events)
-            .filter(([, { midQuestion }]) => midQuestion)
+            .filter(([name, { midQuestion }]) => midQuestion && !(REAL_MODE && name === 'switch'))
             .map(([name]) => {
                 const at = state.expiresIn * (early + Math.random() * (late - early))
                 return setTimeout(() => onMidQuestion(name), at)
@@ -265,6 +281,20 @@ function Scene2({ state, onState }: Scene2Props) {
         // Once per question: a fresh state for the same question (e.g. after a penalty) keeps it.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state.question.id])
+    // In real mode the server rolls switch instead (server/api.ts planSwitch), since it swaps
+    // questions: it goes off when the server says, unless an event it can't run with is on.
+    const onSwitch = useEffectEvent((times: number) => {
+        if (blocking().every((other) => compatibleEvents([other, 'switch']).includes('switch'))) {
+            fire('switch', times)
+        }
+    })
+    useEffect(() => {
+        if (!REAL_MODE || !state.switch) return
+        const timeout = setTimeout(onSwitch, state.switch.in, state.switch.times)
+        return () => clearTimeout(timeout)
+        // Once per question, and again when a penalty pop-up closes (its time starts over).
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [state.question.id, state.penalty === undefined])
     // The side score flowers: eye flowers with the circles event, troll faces if troll is on too
     // (from TROLL_CIRCLES_FROM).
     const circleSrc = running.includes('circles')
@@ -282,7 +312,7 @@ function Scene2({ state, onState }: Scene2Props) {
         fetchState().then((next) => {
             // Auto events also roll when the timer runs out, not only on a right answer.
             transition.start(() => {
-                if (next.scene !== 'end') autoFire(next.level)
+                if (next.scene !== 'end') autoFire(next.level, next.troll)
             })
             // Swapped while the GIF covers the scene.
             if (next.scene !== 'end' && next.level >= BACKGROUND_FROM) {
@@ -296,20 +326,12 @@ function Scene2({ state, onState }: Scene2Props) {
     // while a penalty pop-up is open; when that one runs out, the server takes its points.
     useEffect(() => {
         if (state.penalty) {
-            if (state.penalty.expiresIn === undefined) return
             const timeout = setTimeout(() => fetchState().then(onState), state.penalty.expiresIn)
             return () => clearTimeout(timeout)
         }
         const timeout = setTimeout(onExpire, state.expiresIn)
         return () => clearTimeout(timeout)
     }, [state, onState])
-
-    // A penalty pop-up not started yet (the page was reloaded during the transition before it)
-    // starts now.
-    const onMount = useEffectEvent(() => {
-        if (state.penalty && state.penalty.expiresIn === undefined) startPenalty().then(onState)
-    })
-    useEffect(() => onMount(), [])
 
     return (
         <>
@@ -381,11 +403,10 @@ function Scene2({ state, onState }: Scene2Props) {
                             submitAnswer(answer).then((next) => {
                                 if (next.scene === 'end') fadeOutSong(SONG_FADE_MS)
                                 if (next.scene !== 'end' && next.level > state.level) {
+                                    // No auto events with a penalty pop-up (shown at once,
+                                    // over the transition).
                                     transition.start(() => {
-                                        // A penalty pop-up shows (and its countdown starts)
-                                        // once the transition is over, instead of auto events.
-                                        if (next.penalty) startPenalty().then(onState)
-                                        else autoFire(next.level)
+                                        if (!next.penalty) autoFire(next.level, next.troll)
                                     })
                                     // Swapped while the GIF covers the scene.
                                     if (next.level >= BACKGROUND_FROM) {
@@ -398,7 +419,7 @@ function Scene2({ state, onState }: Scene2Props) {
                     />
                     {troll && (
                         <TrollText
-                            // Again when the server holds the question longer (startTroll).
+                            // Restarted with each state: the server owns the countdown.
                             key={`troll-text-${state.question.id}-${state.expiresIn}`}
                             expiresIn={state.expiresIn}
                         />
@@ -427,9 +448,7 @@ function Scene2({ state, onState }: Scene2Props) {
                     sceneRef={sceneRef}
                     onState={onState}
                 />
-                {state.penalty?.expiresIn !== undefined && (
-                    <PenaltyPopup penalty={state.penalty} onState={onState} />
-                )}
+                {state.penalty && <PenaltyPopup penalty={state.penalty} onState={onState} />}
                 {transition.overlay}
                 <div className="bottom-float bottom-left" style={columnStyle(half)}>
                     {shapes.slice(0, half).map((lit, i) => (

@@ -22,7 +22,7 @@ export type PenaltyPopup = (
     | { kind: 'color'; word: string; color: string }
     | { kind: 'sentence'; sentence: string }
     | { kind: 'button' }
-) & { lose: number; expiresIn?: number }
+) & { lose: number; expiresIn: number }
 
 export type QuizState = {
     scene: number
@@ -38,7 +38,11 @@ export type QuizState = {
     pointsToWin: number
     /** Milliseconds until the server swaps the question. */
     expiresIn: number
+    /** Scene 2's switch event, when the server rolled it for this question: in how many ms, how many swaps. */
+    switch?: { in: number; times: number }
     question: PublicQuestion
+    /** Scene 2's troll event holds this question: it can't be answered. */
+    troll: boolean
 }
 
 /**

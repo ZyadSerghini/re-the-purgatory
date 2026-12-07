@@ -6,6 +6,8 @@ import questions from './questions.ts'
 import { poisonQuestion } from './antiCheat.ts'
 import { PENALTIES, challengeAnswer, type Challenge } from './penalties.ts'
 import type { GameState } from '../shared/types.ts'
+import eventRules from '../src/scenes/scene2/events.json' with { type: 'json' }
+import { MID_QUESTION, autoChance, switchCount } from '../src/scenes/scene2/eventRules.ts'
 
 // Folders of public/img the browser can list (scene 2's pop-ups, switch backgrounds,
 // jumpscares and question transitions).
@@ -15,11 +17,25 @@ const IMAGE_FOLDERS = ['popups', 'backgrounds', 'jumpscares', 'transitions']
 const QUESTION_DURATION_MS = 10_000
 const DEV_QUESTION_DURATION_MS = 4_000
 
-// The troll event (scene 2) holds its question on screen this long, from when it starts. Not on
-// the dev server. At most once every TROLL_GAP questions, so the route can't be used to buy time
-// on every question (the event's own cooldown, in events.json, is longer).
+// The troll event (scene 2) holds its question on screen this long, and the question can't be
+// answered, so the server rolls it (its rules in events.json `auto`, see rollTroll). On the dev
+// server the browser rolls it instead (/troll), so the mod menu can switch it off, and there's no
+// hold.
 const TROLL_DURATION_MS = 30_000
-const TROLL_GAP = 5
+const TROLL = eventRules.auto.events.troll
+const TROLL_GAP = TROLL.cooldownQuestions
+
+// The switch event (scene 2) swaps the question through /skip, so the server rolls it (its
+// rules in events.json `auto`, see planSwitch) and /skip only works when it comes up: its first
+// swap within SWITCH_WINDOW_MS after its moment, each next one within SWITCH_WINDOW_MS of the last.
+// Not limited on the dev server, where the mod menu fires it at will.
+const SWITCH = eventRules.auto.events.switch
+const SWITCH_SCENE = 2
+const SWITCH_WINDOW_MS = 3000
+
+// After a wrong answer to a question, answers are ignored this long, so answers
+// can't be brute-forced.
+const ANSWER_COOLDOWN_MS = 1000
 
 // Scene N is SCENES[N - 1]. Points add up across scenes: `pointsToWin` is the total
 // needed by the end of that scene. Outro lines are sent only once the scene is won,
@@ -61,8 +77,17 @@ type Session = {
     /** Questions shown so far, and the count when the troll event last held one (for TROLL_GAP). */
     asked: number
     trollAt: number
-    /** The open penalty pop-up (penalties.ts). `endsAt` is 0 until the browser starts it. */
-    penalty?: Challenge & { lose: number; seconds: number; endsAt: number }
+    /** When the switch event last started swapping (for its cooldown). */
+    switchedAt: number
+    /**
+     * The switch event rolled for question number `asked`: `left` swaps, the first at `at` (a
+     * fraction of the question's time), the next ones in a quick frenzy after `lastAt`.
+     */
+    switchPlan?: { asked: number; at: number; left: number; lastAt?: number }
+    /** When the last wrong answer was given (ANSWER_COOLDOWN_MS). */
+    wrongAt: number
+    /** The open penalty pop-up (penalties.ts). */
+    penalty?: Challenge & { lose: number; endsAt: number }
 }
 
 // In memory: all progress resets when the server process restarts. Kept on globalThis so it
@@ -131,6 +156,47 @@ function nextQuestion(session: Session) {
     session.asked += 1
 }
 
+/**
+ * Rolls the events the server decides for a new question that came after a right answer or the
+ * timer (not a switch): troll if `troll` (not on the dev server), and switch.
+ */
+function rollEvents(session: Session, troll: boolean) {
+    if (troll) rollTroll(session)
+    planSwitch(session)
+}
+
+/** Rolls troll, as the browser rolls the other events: it holds the question (production only). */
+function rollTroll(session: Session) {
+    const level = sceneAnswers(session)
+    if (
+        session.scene === SWITCH_SCENE &&
+        level >= TROLL.from &&
+        session.asked - session.trollAt >= TROLL_GAP &&
+        Math.random() < autoChance(level, TROLL.odds)
+    ) {
+        session.trollAt = session.asked
+        session.askedAt = Date.now() + TROLL_DURATION_MS - QUESTION_DURATION_MS
+    }
+}
+
+/** Rolls the switch event for the question just shown, as the browser rolls the other events. */
+function planSwitch(session: Session) {
+    const level = sceneAnswers(session)
+    const comesUp =
+        session.scene === SWITCH_SCENE &&
+        level >= SWITCH.from &&
+        Date.now() - session.switchedAt >= SWITCH.cooldown * 1000 &&
+        Math.random() < autoChance(level, SWITCH.odds)
+    const [early, late] = MID_QUESTION
+    session.switchPlan = comesUp
+        ? {
+              asked: session.asked,
+              at: early + Math.random() * (late - early),
+              left: switchCount(level),
+          }
+        : undefined
+}
+
 /** The answer the player must type for the current question. */
 function answerOf(session: Session) {
     const question = questions[session.current]
@@ -146,8 +212,11 @@ function answerOf(session: Session) {
     }
 }
 
-/** Scores the current question. Returns the scene's outro lines when this point wins it. */
-function award(session: Session): string[] | undefined {
+/**
+ * Scores the current question (rollEvents' `troll` for the next one). Returns the scene's outro
+ * lines when this point wins it.
+ */
+function award(session: Session, troll: boolean): string[] | undefined {
     session.solved.push(session.current)
     const { pointsToWin, outro } = SCENES[session.scene - 1]
     if (scoreOf(session) < pointsToWin) {
@@ -157,7 +226,11 @@ function award(session: Session): string[] | undefined {
         )
         if (penalty) {
             const { challenge, lose, seconds } = penalty
-            session.penalty = { ...challenge(), lose, seconds, endsAt: 0 }
+            // Its countdown starts now: the browser shows it right away.
+            session.penalty = { ...challenge(), lose, endsAt: Date.now() + seconds * 1000 }
+        } else {
+            // No events with a penalty pop-up.
+            rollEvents(session, troll)
         }
         return undefined
     }
@@ -166,8 +239,11 @@ function award(session: Session): string[] | undefined {
     return outro
 }
 
-/** The caller's session (created on first visit), with an expired question already swapped. */
-function getSession(req: Request, res: Response, durationMs: number): Session {
+/**
+ * The caller's session (created on first visit), with an expired question already swapped
+ * (rollEvents' `troll` for the next one).
+ */
+function getSession(req: Request, res: Response, durationMs: number, troll: boolean): Session {
     const sid = req.headers.cookie?.match(/(?:^|;\s*)sid=([^;]+)/)?.[1]
     let session = sid ? sessions.get(sid) : undefined
     if (!session) {
@@ -182,6 +258,8 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
             lost: 0,
             asked: 0,
             trollAt: -TROLL_GAP,
+            switchedAt: 0,
+            wrongAt: 0,
         }
         nextQuestion(session)
         sessions.set(newSid, session)
@@ -191,6 +269,8 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
     session.lost ??= 0
     session.asked ??= 0
     session.trollAt ??= -TROLL_GAP
+    session.switchedAt ??= 0
+    session.wrongAt ??= 0
     // A penalty pop-up opened before there were several kinds.
     if (session.penalty && !session.penalty.kind) session.penalty = undefined
     // After questions.ts changed, drop progress on questions that no longer exist.
@@ -198,25 +278,33 @@ function getSession(req: Request, res: Response, durationMs: number): Session {
     // A penalty pop-up that ran out takes its points (not the button, which was left alone); the
     // question then gets its full time.
     const { penalty } = session
-    if (penalty?.endsAt && Date.now() >= penalty.endsAt) {
-        if (penalty.kind !== 'button') {
-            session.lost = Math.min(session.lost + penalty.lose, session.solved.length)
-        }
-        session.penalty = undefined
-        session.askedAt = Date.now()
-    }
+    if (penalty && Date.now() >= penalty.endsAt) closePenalty(session, penalty.kind !== 'button')
     // The question's timer is paused while a penalty pop-up is open.
     const expired = !session.penalty && Date.now() - session.askedAt >= durationMs
     if (!isOver(session) && (expired || !questions[session.current])) {
         nextQuestion(session)
+        rollEvents(session, troll)
     }
     return session
 }
 
+/** Closes the penalty pop-up, taking its points if `lose`; the question then gets its full time. */
+function closePenalty(session: Session, lose: boolean) {
+    if (lose) session.lost = Math.min(session.lost + session.penalty!.lose, session.solved.length)
+    session.penalty = undefined
+    session.askedAt = Date.now()
+}
+
+/** Whether the troll event holds the current question (no answering it). */
+const trolled = (session: Session) => session.trollAt === session.asked
+
+/** Whether answers are ignored for now, after a wrong one (ANSWER_COOLDOWN_MS). */
+const coolingDown = (session: Session) => Date.now() - session.wrongAt < ANSWER_COOLDOWN_MS
+
 function view(session: Session, durationMs: number, outro?: string[]): GameState {
     if (isOver(session)) return { scene: 'end', outro: SCENES[SCENES.length - 1].outro }
     const { question, image } = questions[session.current]
-    const { penalty } = session
+    const { penalty, switchPlan } = session
     return {
         scene: session.scene,
         score: scoreOf(session),
@@ -224,6 +312,15 @@ function view(session: Session, durationMs: number, outro?: string[]): GameState
         pointsToWin: SCENES[session.scene - 1].pointsToWin,
         expiresIn: penalty ? durationMs : session.askedAt + durationMs - Date.now(),
         question: { id: session.current, question: poisonQuestion(question), image },
+        troll: trolled(session),
+        // Not while a penalty pop-up is open: closing it restarts the question's time.
+        switch:
+            !penalty && switchPlan?.asked === session.asked && !switchPlan.lastAt
+                ? {
+                      in: session.askedAt + switchPlan.at * durationMs - Date.now(),
+                      times: switchPlan.left,
+                  }
+                : undefined,
         penalty: penalty && {
             ...(penalty.kind === 'sentence'
                 ? { kind: 'sentence', sentence: poisonQuestion(penalty.sentence) }
@@ -231,7 +328,7 @@ function view(session: Session, durationMs: number, outro?: string[]): GameState
                   ? { kind: 'color', word: penalty.word, color: penalty.color }
                   : { kind: 'button' }),
             lose: penalty.lose,
-            expiresIn: penalty.endsAt ? penalty.endsAt - Date.now() : undefined,
+            expiresIn: penalty.endsAt - Date.now(),
         },
         outro,
     }
@@ -254,6 +351,7 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     let durationMs = debug
         ? (store.purgatoryDevQuestionMs ?? DEV_QUESTION_DURATION_MS)
         : QUESTION_DURATION_MS
+    const sessionOf = (req: Request, res: Response) => getSession(req, res, durationMs, !debug)
     // Dev server only: "k" is always right, for questions and penalty pop-ups alike.
     const isCheat = (answer: string) => debug && normalize(answer) === 'k'
 
@@ -268,77 +366,73 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     })
 
     api.get('/state', (req, res) => {
-        res.json(view(getSession(req, res, durationMs), durationMs))
+        res.json(view(sessionOf(req, res), durationMs))
     })
 
-    // Swaps the question right away, as the timer would (scene 2's switch event).
-    // The troll event started on this question: it stays TROLL_DURATION_MS from now.
-    api.post('/troll', (req, res) => {
-        const session = getSession(req, res, durationMs)
-        if (!debug && !session.penalty && session.asked - session.trollAt >= TROLL_GAP) {
-            session.trollAt = session.asked
-            session.askedAt = Date.now() + TROLL_DURATION_MS - durationMs
-        }
-        res.json(view(session, durationMs))
-    })
-
+    // Swaps the question right away, as the timer would (scene 2's switch event), when the switch
+    // planned for it is due (SWITCH_WINDOW_MS).
     api.post('/skip', (req, res) => {
-        const session = getSession(req, res, durationMs)
-        if (!isOver(session) && !session.penalty) nextQuestion(session)
-        res.json(view(session, durationMs))
-    })
-
-    // Starts the penalty pop-up's countdown, once the browser shows it.
-    api.post('/penalty/start', (req, res) => {
-        const session = getSession(req, res, durationMs)
-        if (session.penalty && !session.penalty.endsAt) {
-            session.penalty.endsAt = Date.now() + session.penalty.seconds * 1000
+        const session = sessionOf(req, res)
+        const now = Date.now()
+        const plan = session.switchPlan
+        const dueAt = plan && (plan.lastAt ?? session.askedAt + plan.at * durationMs)
+        const due =
+            plan?.asked === session.asked &&
+            plan.left > 0 &&
+            now >= dueAt! &&
+            now - dueAt! < SWITCH_WINDOW_MS
+        if ((debug || due) && !isOver(session) && !session.penalty && !trolled(session)) {
+            if (!plan?.lastAt) session.switchedAt = now
+            nextQuestion(session)
+            // The frenzy goes on with the new question.
+            if (due)
+                session.switchPlan = {
+                    ...plan,
+                    asked: session.asked,
+                    left: plan.left - 1,
+                    lastAt: now,
+                }
         }
         res.json(view(session, durationMs))
     })
 
-    // The right answer closes the penalty pop-up; wrong ones can be retried until it runs out.
+    // One try: the penalty pop-up closes, taking its points unless the answer is right.
     api.post('/penalty/answer', express.json(), (req, res) => {
-        const session = getSession(req, res, durationMs)
+        const session = sessionOf(req, res)
         const { answer } = req.body ?? {}
         if (typeof answer !== 'string') {
             res.status(400).json({ error: 'Expected { answer: string }' })
             return
         }
         const expected = session.penalty && challengeAnswer(session.penalty)
-        if (expected && (isCheat(answer) || normalize(answer) === normalize(expected))) {
-            session.penalty = undefined
-            session.askedAt = Date.now()
+        if (expected) {
+            closePenalty(session, !isCheat(answer) && normalize(answer) !== normalize(expected))
         }
         res.json(view(session, durationMs))
     })
 
     // The penalty button was pressed: it takes its points and closes.
     api.post('/penalty/press', (req, res) => {
-        const session = getSession(req, res, durationMs)
-        const { penalty } = session
-        if (penalty?.kind === 'button') {
-            session.lost = Math.min(session.lost + penalty.lose, session.solved.length)
-            session.penalty = undefined
-            session.askedAt = Date.now()
-        }
+        const session = sessionOf(req, res)
+        if (session.penalty?.kind === 'button') closePenalty(session, true)
         res.json(view(session, durationMs))
     })
 
     api.post('/answer', express.json(), (req, res) => {
-        const session = getSession(req, res, durationMs)
+        const session = sessionOf(req, res)
         const { answer } = req.body ?? {}
         if (typeof answer !== 'string') {
             res.status(400).json({ error: 'Expected { answer: string }' })
             return
         }
         let outro: string[] | undefined
-        // No answering the question behind an open penalty pop-up.
-        if (!isOver(session) && !session.penalty) {
+        // No answering the question behind an open penalty pop-up, nor one troll holds.
+        if (!isOver(session) && !session.penalty && !trolled(session) && !coolingDown(session)) {
             if (isCheat(answer) || normalize(answer) === normalize(answerOf(session))) {
-                outro = award(session)
+                outro = award(session, !debug)
             } else {
                 session.wrong += 1
+                session.wrongAt = Date.now()
             }
         }
         res.json(view(session, durationMs, outro))
@@ -350,7 +444,7 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
         // exactly like a winning answer. `outro: N` stands for scene N with its target: its
         // outro plays.
         api.post('/debug', express.json(), (req, res) => {
-            const session = getSession(req, res, durationMs)
+            const session = sessionOf(req, res)
             const outroOf = Number(req.body?.outro) || 0
             const scene = Math.min(
                 Math.max(outroOf || Number(req.body?.scene) || 1, 1),
@@ -366,17 +460,25 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
             while (session.solved.length < score && session.scene === scene) {
                 // Only a penalty pop-up from the last point stays open (?score=10 shows one).
                 session.penalty = undefined
-                outro = award(session)
+                outro = award(session, false)
             }
             res.json(view(session, durationMs, outro))
         })
     }
 
     if (debug) {
+        // The browser rolled troll (on the dev server only, see TROLL_DURATION_MS): the question
+        // can't be answered.
+        api.post('/troll', (req, res) => {
+            const session = sessionOf(req, res)
+            if (!isOver(session) && !session.penalty) session.trollAt = session.asked
+            res.json(view(session, durationMs))
+        })
+
         // The question time, in seconds, for the mod menu.
         // The current question's answer, for the mod menu's "Show answer".
         api.get('/dev/answer', (req, res) => {
-            res.json({ answer: answerOf(getSession(req, res, durationMs)) })
+            res.json({ answer: answerOf(sessionOf(req, res)) })
         })
 
         api.get('/dev/question-time', (_req, res) => {

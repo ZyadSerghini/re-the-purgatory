@@ -13,14 +13,11 @@ export const fetchState = (): Promise<GameState> => fetch('/api/state').then((re
 
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
-/** The troll event started: the server holds the question longer (not on the dev server). */
+/** Dev server only: the troll event started, so the question can't be answered. */
 export const startTroll = () => post('/api/troll', {})
 
 /** Presses the penalty button (server/penalties.ts): it takes its points. */
 export const pressPenalty = () => post('/api/penalty/press', {})
-
-/** Starts the open penalty pop-up's countdown (server/penalties.ts). */
-export const startPenalty = () => post('/api/penalty/start', {})
 
 export const answerPenalty = (answer: string) => post('/api/penalty/answer', { answer })
 
