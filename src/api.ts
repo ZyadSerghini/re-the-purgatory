@@ -11,6 +11,9 @@ async function post(path: string, body: object): Promise<GameState> {
 
 export const fetchState = (): Promise<GameState> => fetch('/api/state').then((res) => res.json())
 
+/** Wipes the session and its cookie server-side, so the next load restarts from scene 1. */
+export const selfDestruct = () => fetch('/api/self-destruct', { method: 'POST' })
+
 export const submitAnswer = (answer: string) => post('/api/answer', { answer })
 
 /** Dev server only: the troll event started, so the question can't be answered. */

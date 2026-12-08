@@ -258,8 +258,10 @@ function award(session: Session, troll: boolean): string[] | undefined {
  * The caller's session (created on first visit), with an expired question already swapped
  * (rollEvents' `troll` for the next one).
  */
+const sidFromReq = (req: Request) => req.headers.cookie?.match(/(?:^|;\s*)sid=([^;]+)/)?.[1]
+
 function getSession(req: Request, res: Response, durationMs: number, troll: boolean): Session {
-    const sid = req.headers.cookie?.match(/(?:^|;\s*)sid=([^;]+)/)?.[1]
+    const sid = sidFromReq(req)
     let session = sid ? sessions.get(sid) : undefined
     if (!session) {
         const newSid = randomUUID()
@@ -406,6 +408,16 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
 
     api.get('/state', (req, res) => {
         res.json(view(sessionOf(req, res), durationMs))
+    })
+
+    // Drops the caller's session and clears their cookie: a reload then starts a brand-new game
+    // from scene 1. The client calls this when it catches the player opening devtools
+    // (src/devtoolsGuard.ts), so inspecting the page costs them all their progress.
+    api.post('/self-destruct', (req, res) => {
+        const sid = sidFromReq(req)
+        if (sid) sessions.delete(sid)
+        res.clearCookie('sid', { httpOnly: true, sameSite: 'strict' })
+        res.json({ ok: true })
     })
 
     // Swaps the question right away, as the timer would (scene 2's switch event), when the switch
