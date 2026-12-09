@@ -1,5 +1,5 @@
-Anarchaos.otf: "Anarchaos" by Krisna Teja (Anomali Creative), 2019. Free for personal use.
-HelloFannyRegularPersonalUseOnly-8M0VM.otf: "Hello Fanny" by FinTypeStudio. Personal use only; commercial use needs a paid license.
-Heraldic Shadows.otf: "Heraldic Shadows" by Aulia Savira Putri, published by Imoodev. Free demo for personal use.
+Anarchaos.woff2: "Anarchaos" by Krisna Teja (Anomali Creative), 2019. Free for personal use.
+HelloFannyRegularPersonalUseOnly-8M0VM.woff2: "Hello Fanny" by FinTypeStudio. Personal use only; commercial use needs a paid license.
+Heraldic Shadows.woff2: "Heraldic Shadows" by Aulia Savira Putri, published by Imoodev. Free demo for personal use.
 Modak-Regular.woff2: "Modak" by Ek Type (Sarang Kulkarni, Maithili Shingre, Noopur Datye), SIL Open Font License 1.1 (Modak-OFL.txt), subset to Latin characters.
 hypnos-blackout.otf.woff2: "HypnOS Blackout". Designer and license not found.

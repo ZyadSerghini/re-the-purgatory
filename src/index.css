@@ -1,6 +1,6 @@
 @font-face {
     font-family: simbio;
-    src: url(/fonts/Anarchaos.otf);
+    src: url(/fonts/Anarchaos.woff2);
 }
 
 @font-face {
@@ -10,7 +10,7 @@
 
 @font-face {
     font-family: medieval;
-    src: url('/fonts/Heraldic Shadows.otf');
+    src: url('/fonts/Heraldic Shadows.woff2');
 }
 
 @font-face {
@@ -20,7 +20,7 @@
 
 @font-face {
     font-family: silly;
-    src: url(/fonts/HelloFannyRegularPersonalUseOnly-8M0VM.otf);
+    src: url(/fonts/HelloFannyRegularPersonalUseOnly-8M0VM.woff2);
 }
 
 :root {
