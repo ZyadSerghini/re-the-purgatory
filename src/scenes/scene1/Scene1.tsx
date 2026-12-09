@@ -1,6 +1,6 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import type { GameState, PublicQuestion, QuizState } from '../../../shared/types.ts'
-import { fetchState, submitAnswer } from '../../api.ts'
+import { fetchPictures, fetchState, submitAnswer } from '../../api.ts'
 import music from './music.ts'
 import './scene1.css'
 
@@ -54,6 +54,12 @@ function Scene1({ state, onState }: Scene1Props) {
     const shapes = Array.from({ length: state.pointsToWin }, (_, i) => i < state.score)
     const half = Math.ceil(shapes.length / 2)
 
+    // The picture pool for questions with no image of their own; read live (new files show up).
+    const [pictures, setPictures] = useState<string[]>([])
+    useEffect(() => {
+        fetchPictures().then(setPictures)
+    }, [])
+
     // Only a winning answer leaves scene 1, and answer() brings the outro with it: a timer firing
     // during its fade (or its request) would otherwise skip straight to scene 2.
     const onExpire = useEffectEvent(() =>
@@ -88,7 +94,12 @@ function Scene1({ state, onState }: Scene1Props) {
         <div id="scene1" className={won ? 'won' : undefined}>
             {/* Fades in once, not on every question. */}
             <div className="game">
-                <Board key={state.question.id} question={state.question} onSubmit={answer} />
+                <Board
+                    key={state.question.id}
+                    question={state.question}
+                    pictures={pictures}
+                    onSubmit={answer}
+                />
                 <div className="bottom-float bottom-left">
                     {shapes.slice(0, half).map(renderShape)}
                 </div>
@@ -132,14 +143,22 @@ function randomBoard() {
 
 type BoardProps = {
     question: PublicQuestion
+    pictures: string[]
     onSubmit: (answer: string) => void
 }
 
 /** Remounted per question (see key above): a new random board and an empty input. */
-function Board({ question, onSubmit }: BoardProps) {
+function Board({ question, pictures, onSubmit }: BoardProps) {
     const [board] = useState(randomBoard)
     const [text, setText] = useState('')
     const { sections } = board
+
+    // The question's own image, else a random one from the pool (ph.jpg until it has loaded).
+    const picture = useMemo(() => {
+        if (question.image) return `/img/${question.image}`
+        if (!pictures.length) return '/img/ph.jpg'
+        return `/img/scene1/pictures/${encodeURIComponent(pick(pictures))}`
+    }, [question.image, pictures])
 
     // Like v1: only the button submits (Enter does nothing), and it always empties the input.
     function submit() {
@@ -170,11 +189,7 @@ function Board({ question, onSubmit }: BoardProps) {
     return (
         <div id="layout" className="template">
             <div id="pic" {...sections.pic}>
-                <img
-                    className="picture"
-                    src={question.image ? `/img/${question.image}` : '/img/ph.jpg'}
-                    alt=""
-                />
+                <img className="picture" src={picture} alt="" />
             </div>
             <div id="question" {...sections.question}>
                 {/* Questions come from server/questions.ts and may contain <em> tags. */}

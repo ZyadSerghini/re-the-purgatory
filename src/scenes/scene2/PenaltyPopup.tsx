@@ -18,9 +18,9 @@ const ALARM = '/sounds/alarm.mp3'
 const LOSER_MS = 3000
 const LAUGH = '/sounds/laugh.mp3'
 
-// The spam challenge: PRESSES_TO_FILL presses of F fill its bar (about 5 s of spamming). After
+// The spam challenge: PRESSES_TO_FILL presses of F fill its bar (about 10 s of spamming). After
 // DRAIN_AFTER_MS without one, it empties by DRAIN_PER_S of the bar each second.
-const PRESSES_TO_FILL = 35
+const PRESSES_TO_FILL = 70
 const DRAIN_AFTER_MS = 250
 const DRAIN_PER_S = 0.2
 const DRAIN_TICK_MS = 50

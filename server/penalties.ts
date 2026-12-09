@@ -13,8 +13,8 @@ export const PENALTIES: {
 }[] = [
     { scene: 2, at: 5, lose: 3, seconds: 10, challenge: colorChallenge },
     { scene: 2, at: 10, lose: 5, seconds: 15, challenge: sentenceChallenge },
-    { scene: 2, at: 20, lose: 15, seconds: 10, challenge: () => ({ kind: 'button' }) },
-    { scene: 2, at: 'last', lose: 5, seconds: 10, challenge: () => ({ kind: 'spam' }) },
+    { scene: 2, at: 20, lose: 10, seconds: 10, challenge: () => ({ kind: 'button' }) },
+    { scene: 2, at: 'last', lose: 15, seconds: 13, challenge: () => ({ kind: 'spam' }) },
 ]
 
 // The spam challenge (the F key, in the browser) can't be won sooner than this after it opens:

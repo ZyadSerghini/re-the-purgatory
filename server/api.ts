@@ -396,14 +396,23 @@ export function createApi({ debug, publicDir, eventRulesFile }: ApiOptions) {
     // alike, even sent right away.
     const isCheat = (answer: string) => debug && normalize(answer) === 'k'
 
-    // Image file names in public/img/<folder>, read on each call so new images show up live.
+    // Image file names in a public/img subfolder, read on each call so new images show up live.
+    const listImages = async (...segments: string[]) =>
+        (await readdir(join(publicDir, 'img', ...segments)).catch(() => [])).filter((file) =>
+            /\.(png|jpe?g|gif|webp|avif)$/i.test(file)
+        )
+
     api.get('/images/:folder', async (req, res) => {
         if (!IMAGE_FOLDERS.includes(req.params.folder)) {
             res.status(404).json({ error: 'Unknown image folder' })
             return
         }
-        const files = await readdir(join(publicDir, 'img', req.params.folder)).catch(() => [])
-        res.json(files.filter((file) => /\.(png|jpe?g|gif|webp|avif)$/i.test(file)))
+        res.json(await listImages(req.params.folder))
+    })
+
+    // Scene 1's fallback pictures (shown when a question has no image of its own).
+    api.get('/pictures', async (_req, res) => {
+        res.json(await listImages('scene1', 'pictures'))
     })
 
     api.get('/state', (req, res) => {
