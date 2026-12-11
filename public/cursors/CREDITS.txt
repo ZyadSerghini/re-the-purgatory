@@ -1,2 +1,2 @@
 eye-arrow.webp, eye-link.webp: "Weirdcore flying eye" cursor set by Exlon (rw-designer.com/cursor-set/weirdcore-flying-eye), released to the public domain. Converted from the set's arrow and link .ani cursors.
-cursor2.webp, cursor3.webp: animated cursors supplied by the project owner, converted to lossless WebP at 6 frames a second.
+cursor2.webp, cursor3.webp: from the same set (its link and busy cursors), supplied by the project owner and converted to lossless WebP at 6 frames a second. cursor2.webp has the same frames as eye-link.webp.
