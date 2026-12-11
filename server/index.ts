@@ -10,4 +10,4 @@ app.use('/api', createApi({ debug: false, publicDir: dist }))
 app.use(express.static(dist))
 
 const port = Number(process.env.PORT ?? 3000)
-app.listen(port, () => console.log(`The Purgatory on http://localhost:${port}`))
+app.listen(port, () => console.log(`Re: The Purgatory on http://localhost:${port}`))
