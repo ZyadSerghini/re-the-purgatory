@@ -20,13 +20,13 @@ jumpscares/
 foxy.gif, bonnie.webp, chica.webp: Foxy, Bonnie and Chica are characters from Five Nights at Freddy's by Scott Cawthon. The images were supplied by the project owner; bonnie.webp was converted from GIF.
 
 popups/
-HE ATE WITHOUT YOUTUBE.webp, I COOKA DA PIZZA.webp, IMG_6225.jpeg, txx._.frd.jpeg: made by the project owner.
-cat-piano.webp: Keyboard Cat (Fatso, filmed by Charlie Schmidt in 1984).
-plink-cat.webp: "Plink", the blinking white cat emote, first uploaded to 7TV by RandomCancer_ in 2022 (per Know Your Meme).
-arabic-english-can-you-translate-this-meme-v0-0g2e7nel14db1.webp: the "Arabic Strawberry Elephant" meme ("صباح الفراولة", "strawberry morning"), author unknown; this copy is from a Reddit post.
-30bae544de9864cd098fdada34d90be4.webp: Peach, the white cat of the "Mochi Mochi Peach Cat" stickers.
-8a73b841e4b4f7f5f10f9b0c7ef1ceab.webp: from 4GIFs.com (its watermark).
-dj8w3zm-76b7935f-9697-44d2-87be-4579004d982c.webp: from DeviantArt (the file name is a DeviantArt upload id), artist not found.
+he-ate-without-youtube.webp, i-cooka-da-pizza.webp, they-all-the-same.jpeg, dm-me-for-a-hint.jpeg: made by the project owner.
+keyboard-cat.webp: Keyboard Cat (Fatso, filmed by Charlie Schmidt in 1984).
+plink.webp: "Plink", the blinking white cat emote, first uploaded to 7TV by RandomCancer_ in 2022 (per Know Your Meme).
+strawberry-elephant.webp: the "Arabic Strawberry Elephant" meme ("صباح الفراولة", "strawberry morning"), author unknown; this copy is from a Reddit post.
+peach-cat.webp: Peach, the white cat of the "Mochi Mochi Peach Cat" stickers.
+watermelon.webp: from 4GIFs.com (its watermark).
+eyes-in-the-dark.webp: from DeviantArt (its original file name, dj8w3zm-76b7935f-9697-44d2-87be-4579004d982c, is a DeviantArt upload id), artist not found.
 All others: supplied by the project owner.
 
 troll/
